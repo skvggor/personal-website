@@ -1,3 +1,3 @@
 export interface LoadingProps {
-  serviceName?: string;
+  readonly serviceName?: string;
 }

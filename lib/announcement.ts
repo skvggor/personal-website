@@ -12,7 +12,7 @@ export interface AnnouncementBarConfig {
 }
 
 function parseFrontmatter(content: string): AnnouncementBarConfig {
-  const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
+  const frontmatterMatch = /^---\n([\s\S]*?)\n---/.exec(content);
 
   if (!frontmatterMatch) {
     return {
@@ -26,17 +26,21 @@ function parseFrontmatter(content: string): AnnouncementBarConfig {
   const config: Record<string, string | boolean> = {};
 
   for (const line of frontmatter.split("\n")) {
-    const match = line.match(/^([^:]+):\s*(.+)$/);
+    const separatorIndex = line.indexOf(":");
 
-    if (match) {
-      const [, key, value] = match;
-      const trimmedValue = value.trim().replace(/^["'](.*)["']$/, "$1");
+    if (separatorIndex < 1) continue;
 
-      if (key.trim() === "enabled") {
-        config[key.trim()] = trimmedValue === "true";
-      } else {
-        config[key.trim()] = trimmedValue;
-      }
+    const key = line.slice(0, separatorIndex).trim();
+    const rawValue = line.slice(separatorIndex + 1).trim();
+
+    if (rawValue.length === 0) continue;
+
+    const trimmedValue = rawValue.replace(/^["'](.*)["']$/, "$1");
+
+    if (key === "enabled") {
+      config[key] = trimmedValue === "true";
+    } else {
+      config[key] = trimmedValue;
     }
   }
 

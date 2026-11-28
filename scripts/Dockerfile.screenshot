@@ -39,9 +39,7 @@ COPY public ./public
 COPY scripts ./scripts
 COPY scripts/docker-entrypoint.sh /entrypoint.sh
 
-RUN chmod +x /entrypoint.sh
-
-RUN chown -R screenshot:screenshot /app
+RUN chmod +x /entrypoint.sh && chown -R screenshot:screenshot /app
 
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["npx", "tsx", "scripts/screenshot.ts"]

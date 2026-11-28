@@ -1,11 +1,13 @@
 function hashInteger(x: number, y: number, seed: number): number {
   let value =
-    Math.imul(x | 0, 374761393) +
-    Math.imul(y | 0, 668265263) +
-    Math.imul(seed | 0, 982451653);
+    Math.imul(Math.trunc(x), 374761393) +
+    Math.imul(Math.trunc(y), 668265263) +
+    Math.imul(Math.trunc(seed), 982451653);
+
   value = (value ^ (value >>> 13)) >>> 0;
   value = Math.imul(value, 1274126177) >>> 0;
   value = (value ^ (value >>> 16)) >>> 0;
+
   return value / 4294967296;
 }
 

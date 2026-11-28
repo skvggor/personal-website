@@ -4,7 +4,7 @@ import { ChatCircleDotsIcon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 
 interface AnnouncementTriggerProps {
-  onClick: () => void;
+  readonly onClick: () => void;
 }
 
 export default function AnnouncementTrigger({

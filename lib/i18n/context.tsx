@@ -6,6 +6,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
@@ -49,23 +50,25 @@ export function LanguageProvider({
 }: {
   readonly children: ReactNode;
 }) {
-  const [locale, setLocaleState] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>("en");
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY) as Locale | null;
     if (stored && stored in messages) {
-      setLocaleState(stored);
+      setLocale(stored);
       return;
     }
+
     const browserLanguage = navigator.language;
+
     if (browserLanguage.startsWith("pt")) {
-      setLocaleState("pt-BR");
+      setLocale("pt-BR");
       localStorage.setItem(STORAGE_KEY, "pt-BR");
     }
   }, []);
 
-  const setLocale = useCallback((newLocale: Locale) => {
-    setLocaleState(newLocale);
+  const changeLocale = useCallback((newLocale: Locale) => {
+    setLocale(newLocale);
     localStorage.setItem(STORAGE_KEY, newLocale);
   }, []);
 
@@ -85,11 +88,12 @@ export function LanguageProvider({
     [locale],
   );
 
-  return (
-    <LanguageContext value={{ locale, setLocale, t }}>
-      {children}
-    </LanguageContext>
+  const contextValue = useMemo(
+    () => ({ locale, setLocale: changeLocale, t }),
+    [locale, changeLocale, t],
   );
+
+  return <LanguageContext value={contextValue}>{children}</LanguageContext>;
 }
 
 export function useTranslation() {
