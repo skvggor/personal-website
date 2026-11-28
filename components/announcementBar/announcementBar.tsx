@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, X } from "@phosphor-icons/react";
+import { ArrowRightIcon, XIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -50,7 +50,7 @@ export default function AnnouncementBar({ config }: AnnouncementBarProps) {
   const linkContent = (
     <>
       <span className="flex-1">{displayText}</span>
-      <ArrowRight
+      <ArrowRightIcon
         size={12}
         weight="bold"
         className="shrink-0"
@@ -91,7 +91,7 @@ export default function AnnouncementBar({ config }: AnnouncementBarProps) {
               className="shrink-0 mt-0.5 p-1 text-poster-dark/20 transition-colors hover:text-poster-dark/50 focus:outline-none"
               aria-label="Close announcement"
             >
-              <X
+              <XIcon
                 size={12}
                 weight="bold"
               />

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useAnimationFrame } from "motion/react";
 import Link from "next/link";
 import { useRef } from "react";
@@ -69,7 +69,7 @@ export default function EntranceLink({ visible }: EntranceLinkProps) {
         className="inline-flex"
         aria-hidden="true"
       >
-        <ArrowRight
+        <ArrowRightIcon
           size={20}
           weight="bold"
         />

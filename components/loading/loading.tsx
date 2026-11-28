@@ -1,6 +1,6 @@
 "use client";
 
-import { HeartBreak, SpinnerGap } from "@phosphor-icons/react";
+import { HeartBreakIcon, SpinnerGapIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 
 import type { LoadingProps } from "@/components/loading/loading.d";
@@ -24,7 +24,7 @@ export default function Loading({ serviceName }: LoadingProps) {
     <div className="loading flex items-center gap-2 py-2">
       {serviceStatus ? (
         <>
-          <SpinnerGap
+          <SpinnerGapIcon
             className="animate-spin text-poster-dark/70"
             size={18}
             weight="bold"
@@ -35,7 +35,7 @@ export default function Loading({ serviceName }: LoadingProps) {
         </>
       ) : (
         <>
-          <HeartBreak
+          <HeartBreakIcon
             className="text-poster-dark/50"
             size={18}
             weight="bold"

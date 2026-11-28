@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin } from "@phosphor-icons/react";
+import { MapPinIcon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 
 import MagneticHover from "@/components/magneticHover/magneticHover";
@@ -20,7 +20,7 @@ export default function Location() {
         className="flex items-center gap-1.5 text-poster-dark/80 transition-colors hover:text-poster-dark"
         whileTap={{ scale: 0.95 }}
       >
-        <MapPin
+        <MapPinIcon
           weight="bold"
           className="h-[18px] w-[18px] min-[2560px]:h-[0.85vw] min-[2560px]:w-[0.85vw] shrink-0"
         />
