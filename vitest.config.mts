@@ -14,7 +14,12 @@ export default defineConfig({
     globals: true,
     coverage: {
       provider: "v8",
-      include: ["lib/particles/**/*.ts", "components/particles/**/*.{ts,tsx}"],
+      reporter: ["text", "html", "lcov"],
+      include: [
+        "lib/particles/**/*.ts",
+        "components/particles/**/*.{ts,tsx}",
+        "scripts/sonar-report.mjs",
+      ],
       exclude: ["**/*.test.*", "**/*.d.ts"],
       thresholds: { lines: 80, functions: 80, statements: 80, branches: 80 },
     },

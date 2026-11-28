@@ -15,6 +15,7 @@
     "build": "npm run type-check && next build",
     "start": "next start",
     "lint": "biome check .",
+    "sonar": "node scripts/sonar-scan.mjs",
     "update-screenshot": "docker build -f scripts/Dockerfile.screenshot -t personal-website-screenshot . && docker run --rm -e SITE_DOMAIN=\"${SITE_DOMAIN:-skvggor}\" --env-file .env -v \"$(pwd)/public:/app/public\" personal-website-screenshot"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.11",
+    "@sonar/scan": "^5.1.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/react": "^16.3.2",
     "@types/node": "^26.2.0",
