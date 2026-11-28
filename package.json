@@ -32,11 +32,14 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.5",
-    "@vitest/coverage-v8": "^4.1.10",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^30.0.1",
     "puppeteer": "^25.5.0",
     "tailwindcss": "^4",
     "typescript": "^7.0.2",
-    "vitest": "^4.1.10"
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "puppeteer@25.19.0": true
   }
 }
