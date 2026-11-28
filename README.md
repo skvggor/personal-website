@@ -13,7 +13,9 @@ Personal website with a Japanese constructivist poster aesthetic — おまか�
 - Motion (Framer Motion)
 - Phosphor Icons
 - Biome (linting/formatting)
-- Vitest 4 (unit and component tests with jsdom and coverage)
+- Vitest 5 (unit and component tests with jsdom and coverage)
+- SonarQube (quality gate in a throwaway Docker container)
+- GitHub Actions (quality checks and deployment)
 
 ## Features
 
@@ -31,6 +33,7 @@ Personal website with a Japanese constructivist poster aesthetic — おまか�
 - Node.js 26+
 - npm (the project ships a `package-lock.json`)
 - [mise](https://mise.jdx.dev/) recommended for version management — the pinned Node version lives in `.mise.toml`
+- Docker, only for the SonarQube quality gate
 
 ### Setup
 
@@ -67,6 +70,30 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000)
+
+## Quality Checks
+
+```bash
+npm run lint           # Biome lint and formatting
+npm run type-check     # TypeScript
+npm run test:coverage  # Vitest with 80% thresholds
+npm run build          # Production build
+npm run sonar          # SonarQube quality gate (needs Docker)
+```
+
+`npm run sonar` starts a disposable SonarQube container on `127.0.0.1:9001`,
+assigns the **Sonar way comprehensive** quality profile, runs the scanner and
+removes the container at the end. The gate applies to the whole repository and
+fails on any bug, vulnerability, code smell or duplicated line, and on
+coverage below 80%. The same checks run in GitHub Actions on every pull request
+and on pushes to `develop` or `main`; production deployment waits for them.
+
+Useful environment variables:
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `SONAR_PORT` | `9001` | Local port for the disposable SonarQube instance |
+| `SONAR_KEEP_ALIVE` | unset | Set to `1` to keep the container for inspection at `admin:admin` |
 
 ## Production
 
@@ -125,4 +152,5 @@ docker compose up -d
 - `test` — Run the test suite once
 - `test:watch` — Run tests in watch mode
 - `test:coverage` — Run tests with coverage (80% thresholds)
+- `sonar` — Run the SonarQube quality gate in a disposable Docker container
 - `update-screenshot` — Rebuild the OG/screenshot via Docker
