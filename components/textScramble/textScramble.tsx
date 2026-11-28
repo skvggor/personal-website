@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createRandom } from "@/lib/particles/origins";
 
 interface TextScrambleProps {
   readonly text: string;
@@ -10,6 +11,7 @@ interface TextScrambleProps {
 }
 
 const CHARS = "アイウエオカキクケコサシスセソ0123456789ABCDEF";
+const SCRAMBLE_SEED = 0x85ebca6b;
 
 export default function TextScramble({
   text,
@@ -21,6 +23,7 @@ export default function TextScramble({
   const frameReference = useRef<number>(0);
 
   useEffect(() => {
+    const random = createRandom(SCRAMBLE_SEED);
     const startTime = performance.now() + delay * 1000;
     const textLength = text.length;
 
@@ -42,7 +45,7 @@ export default function TextScramble({
         } else if (i < revealedCount) {
           result += text[i];
         } else {
-          result += CHARS[Math.floor(Math.random() * CHARS.length)];
+          result += CHARS[Math.floor(random() * CHARS.length)];
         }
       }
 

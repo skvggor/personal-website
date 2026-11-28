@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { formatReport, GATE_CONDITIONS, PROJECT_KEY } from "./sonar-report.mjs";
 
-const IMAGE = "sonarqube:26.9.0.129388-community";
+const IMAGE = "sonarqube:26.11.0.134175-community";
 const CONTAINER = "personal-website-sonar";
 const PORT = Number(process.env.SONAR_PORT ?? 9001);
 const HOST_URL = `http://localhost:${PORT}`;
@@ -56,6 +56,17 @@ async function installGate() {
   await post("/api/qualitygates/set_as_default", { name: GATE_NAME });
 }
 
+async function installQualityProfiles() {
+  await Promise.all(
+    ["js", "ts", "css", "json"].map((language) =>
+      post("/api/qualityprofiles/set_default", {
+        language,
+        qualityProfile: "Sonar way comprehensive",
+      }),
+    ),
+  );
+}
+
 function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { stdio: "inherit", ...options });
@@ -101,29 +112,29 @@ async function removeContainer() {
   }
 }
 
-async function waitUntilReady() {
-  const deadline = Date.now() + BOOT_TIMEOUT_MS;
-
-  while (Date.now() < deadline) {
-    if (!(await containerIsRunning())) {
-      throw new Error("the container stopped before it finished starting");
-    }
-
-    try {
-      const response = await fetch(`${HOST_URL}/api/system/status`);
-      const body = await response.json();
-
-      if (body.status === "UP") return;
-    } catch {
-      // Not listening yet.
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+async function waitUntilReady(deadline = Date.now() + BOOT_TIMEOUT_MS) {
+  if (Date.now() >= deadline) {
+    throw new Error(
+      `the instance was not ready within ${BOOT_TIMEOUT_MS / 1000}s`,
+    );
   }
 
-  throw new Error(
-    `the instance was not ready within ${BOOT_TIMEOUT_MS / 1000}s`,
-  );
+  if (!(await containerIsRunning())) {
+    throw new Error("the container stopped before it finished starting");
+  }
+
+  try {
+    const response = await fetch(`${HOST_URL}/api/system/status`);
+    const body = await response.json();
+
+    if (body.status === "UP") return;
+  } catch {
+    // Not listening yet.
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+
+  return waitUntilReady(deadline);
 }
 
 async function generateToken() {
@@ -271,6 +282,7 @@ async function main() {
 
     const token = await generateToken();
     await installGate();
+    await installQualityProfiles();
     console.log("Instance ready. Analysing.");
 
     await run("npx", [
