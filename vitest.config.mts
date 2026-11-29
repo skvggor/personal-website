@@ -18,6 +18,7 @@ export default defineConfig({
       include: [
         "lib/particles/**/*.ts",
         "components/particles/**/*.{ts,tsx}",
+        "components/hexagonFrame/**/*.{ts,tsx}",
         "scripts/sonar-report.mjs",
         "lib/announcement.ts",
         "lib/seigaiha.ts",
