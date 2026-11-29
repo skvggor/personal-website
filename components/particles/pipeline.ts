@@ -128,7 +128,7 @@ async function loadImagePixels(
   };
 }
 
-async function extractConcreteStage(
+function extractConcreteStage(
   text: string,
   targetCount: number,
   fontFamily: string,
@@ -136,7 +136,7 @@ async function extractConcreteStage(
   photoPixels: Uint8ClampedArray,
   photoWidth: number,
   photoHeight: number,
-): Promise<ParticleStage> {
+): ParticleStage {
   const workingSize = DIGIT_RENDER_SIZE;
   const context = createOffscreenContext(
     workingSize,
@@ -221,7 +221,7 @@ export async function loadStageData(
   const random = createRandom(31);
 
   for (let digit = countdownFrom; digit > 0; digit -= 1) {
-    const stage = await extractConcreteStage(
+    const stage = extractConcreteStage(
       String(digit),
       count,
       fontFamily,

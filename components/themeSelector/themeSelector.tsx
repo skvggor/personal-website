@@ -38,7 +38,7 @@ export default function ThemeSelector() {
     if (stored && themes.some((theme) => theme.id === stored)) {
       setActive(stored);
       setDisplayActive(stored);
-      document.documentElement.setAttribute("data-theme", stored);
+      document.documentElement.dataset.theme = stored;
     }
 
     const mediaQuery = window.matchMedia("(min-width: 2560px)");
@@ -56,7 +56,7 @@ export default function ThemeSelector() {
       triggerTransition(() => {
         setActive(themeId);
         setDisplayActive(themeId);
-        document.documentElement.setAttribute("data-theme", themeId);
+        document.documentElement.dataset.theme = themeId;
         localStorage.setItem(STORAGE_KEY, themeId);
       });
     },
@@ -79,9 +79,13 @@ export default function ThemeSelector() {
       style={{ animationDelay: "1s" }}
     >
       {[...themes]
-        .sort((a, b) =>
-          a.id === displayActive ? -1 : b.id === displayActive ? 1 : 0,
-        )
+        .sort((left, right) => {
+          if (left.id === displayActive) return -1;
+
+          if (right.id === displayActive) return 1;
+
+          return 0;
+        })
         .map((theme) => {
           const isExpanded = hoveredTheme === theme.id;
           const isActive = displayActive === theme.id;

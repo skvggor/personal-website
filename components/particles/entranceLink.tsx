@@ -1,16 +1,18 @@
 "use client";
 
-import { ArrowRight } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useAnimationFrame } from "motion/react";
 import Link from "next/link";
 import { useRef } from "react";
 import { useTranslation } from "@/lib/i18n/context";
+import { createRandom } from "@/lib/particles/origins";
 
 const MAXIMUM_OFFSET_PIXELS = 10;
 const MINIMUM_CYCLE_MILLISECONDS = 350;
 const MAXIMUM_CYCLE_MILLISECONDS = 850;
 const MINIMUM_VELOCITY = 14;
 const MAXIMUM_VELOCITY = 40;
+const ANIMATION_SEED = 0x9e3779b9;
 
 interface EntranceLinkProps {
   readonly visible: boolean;
@@ -22,15 +24,22 @@ export default function EntranceLink({ visible }: EntranceLinkProps) {
   const offset = useRef(0);
   const velocity = useRef(0);
   const switchDirectionAt = useRef(0);
+  const random = useRef(createRandom(ANIMATION_SEED));
 
   const scheduleDirectionChange = (time: number) => {
     const randomCycleMilliseconds =
       MINIMUM_CYCLE_MILLISECONDS +
-      Math.random() * (MAXIMUM_CYCLE_MILLISECONDS - MINIMUM_CYCLE_MILLISECONDS);
+      random.current() *
+        (MAXIMUM_CYCLE_MILLISECONDS - MINIMUM_CYCLE_MILLISECONDS);
+
     switchDirectionAt.current = time + randomCycleMilliseconds;
+
     const randomVelocity =
-      MINIMUM_VELOCITY + Math.random() * (MAXIMUM_VELOCITY - MINIMUM_VELOCITY);
-    velocity.current = Math.random() < 0.5 ? randomVelocity : -randomVelocity;
+      MINIMUM_VELOCITY +
+      random.current() * (MAXIMUM_VELOCITY - MINIMUM_VELOCITY);
+
+    velocity.current =
+      random.current() < 0.5 ? randomVelocity : -randomVelocity;
   };
 
   useAnimationFrame((time, deltaTime) => {
@@ -69,7 +78,7 @@ export default function EntranceLink({ visible }: EntranceLinkProps) {
         className="inline-flex"
         aria-hidden="true"
       >
-        <ArrowRight
+        <ArrowRightIcon
           size={20}
           weight="bold"
         />

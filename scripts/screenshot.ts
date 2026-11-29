@@ -36,7 +36,7 @@ function waitForServer(url: string, maxAttempts = 60): Promise<void> {
       setTimeout(check, 1000);
     };
 
-    check();
+    check().catch(reject);
   });
 }
 
@@ -66,37 +66,53 @@ async function captureScreenshots(): Promise<void> {
   });
 
   try {
-    const page = await browser.newPage();
+    const warmupPage = await browser.newPage();
 
-    await page.goto(BASE_URL, { waitUntil: "networkidle0", timeout: 60000 });
+    await warmupPage.goto(BASE_URL, {
+      waitUntil: "networkidle0",
+      timeout: 60000,
+    });
+    await warmupPage.close();
     await sleep(3000);
 
-    for (const [name, size] of Object.entries(SIZES)) {
-      await page.setViewport(size);
-      await sleep(500);
+    const capture = async ([name, size]: [
+      string,
+      { width: number; height: number },
+    ]) => {
+      const page = await browser.newPage();
 
-      await page.goto(BASE_URL, { waitUntil: "networkidle0" });
-      await sleep(3000);
+      try {
+        await page.setViewport(size);
+        await page.goto(BASE_URL, {
+          waitUntil: "networkidle0",
+          timeout: 60000,
+        });
+        await sleep(3000);
 
-      await page.addStyleTag({
-        content: `
-          [data-nextjs-dialog-overlay],
-          [data-nextjs-toast],
-          [data-nextjs-toast-trigger],
-          nextjs-portal {
-            display: none !important;
-          }
-        `,
-      });
+        await page.addStyleTag({
+          content: `
+            [data-nextjs-dialog-overlay],
+            [data-nextjs-toast],
+            [data-nextjs-toast-trigger],
+            nextjs-portal {
+              display: none !important;
+            }
+          `,
+        });
 
-      const path = `/app/public/${name}.png`;
+        const path = `/app/public/${name}.png`;
 
-      await page.screenshot({ path });
+        await page.screenshot({ path });
 
-      console.log(`Captured: ${path} (${size.width}x${size.height})`);
+        console.log(`Captured: ${path} (${size.width}x${size.height})`);
 
-      await compressImage(path);
-    }
+        await compressImage(path);
+      } finally {
+        await page.close();
+      }
+    };
+
+    await Promise.all(Object.entries(SIZES).map(capture));
   } finally {
     await browser.close();
   }
@@ -105,12 +121,15 @@ async function captureScreenshots(): Promise<void> {
 async function main(): Promise<void> {
   console.log("Starting Next.js development server...");
 
-  const serverProcess = spawn("npm", ["run", "dev"], {
-    cwd: "/app",
-    shell: true,
-    env: { ...process.env, PORT: PORT.toString() },
-    stdio: "inherit",
-  });
+  const serverProcess = spawn(
+    process.execPath,
+    ["node_modules/next/dist/bin/next", "dev", "--turbopack"],
+    {
+      cwd: "/app",
+      env: { ...process.env, PORT: PORT.toString() },
+      stdio: "inherit",
+    },
+  );
 
   try {
     console.log(`Waiting for server at ${BASE_URL}...`);

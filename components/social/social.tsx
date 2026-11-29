@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  Bicycle,
-  GithubLogo,
-  LinkedinLogo,
-  YoutubeLogo,
+  BicycleIcon,
+  GithubLogoIcon,
+  LinkedinLogoIcon,
+  YoutubeLogoIcon,
 } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 
@@ -46,25 +46,25 @@ export default function Social() {
 
   const iconMap: Record<string, React.ReactNode> = {
     youtube: (
-      <YoutubeLogo
+      <YoutubeLogoIcon
         weight="bold"
         className={iconClass}
       />
     ),
     github: (
-      <GithubLogo
+      <GithubLogoIcon
         weight="bold"
         className={iconClass}
       />
     ),
     linkedin: (
-      <LinkedinLogo
+      <LinkedinLogoIcon
         weight="bold"
         className={iconClass}
       />
     ),
     strava: (
-      <Bicycle
+      <BicycleIcon
         weight="bold"
         className={iconClass}
       />

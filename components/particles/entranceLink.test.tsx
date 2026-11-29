@@ -5,6 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import EntranceLink from "@/components/particles/entranceLink";
 import { LanguageProvider } from "@/lib/i18n/context";
 
+const randomMock = vi.hoisted(() => vi.fn((): number => 0));
+
+vi.mock("@/lib/particles/origins", () => ({
+  createRandom: () => randomMock,
+}));
+
 function createStorageMock(): Storage {
   const store = new Map<string, string>();
   return {
@@ -38,6 +44,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  randomMock.mockReset();
 });
 
 describe("EntranceLink", () => {
@@ -75,7 +82,7 @@ describe("EntranceLink", () => {
   });
 
   it("moves right when the random direction is positive", async () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.4);
+    randomMock.mockReturnValue(0.4);
     const { container } = renderEntranceLink(true);
     const arrow = container.querySelector(
       "span[aria-hidden='true']",
@@ -89,7 +96,7 @@ describe("EntranceLink", () => {
   });
 
   it("clamps the offset to the maximum travel", async () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.6);
+    randomMock.mockReturnValue(0.6);
     const { container } = renderEntranceLink(true);
     const arrow = container.querySelector(
       "span[aria-hidden='true']",
@@ -106,7 +113,7 @@ describe("EntranceLink", () => {
   });
 
   it("starts the bounce in the opposite direction when the random sign is negative", async () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.6);
+    randomMock.mockReturnValue(0.6);
     const { container } = renderEntranceLink(true);
     const arrow = container.querySelector(
       "span[aria-hidden='true']",

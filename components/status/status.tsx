@@ -1,12 +1,12 @@
 "use client";
 
 import {
-  BatteryCharging,
-  BatteryWarning,
-  Laptop,
-  MusicNote,
-  SmileyWink,
-  SunHorizon,
+  BatteryChargingIcon,
+  BatteryWarningIcon,
+  LaptopIcon,
+  MusicNoteIcon,
+  SmileyWinkIcon,
+  SunHorizonIcon,
 } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import Loading from "@/components/loading/loading";
@@ -31,7 +31,7 @@ const statusConfigs: Record<string, StatusConfig> = {
     color: "text-poster-dark",
     translationKey: "status.weekend",
     icon: (
-      <SmileyWink
+      <SmileyWinkIcon
         className={ICON_CLASS}
         weight={ICON_WEIGHT}
       />
@@ -41,7 +41,7 @@ const statusConfigs: Record<string, StatusConfig> = {
     color: "text-poster-mid",
     translationKey: "status.sleep",
     icon: (
-      <BatteryWarning
+      <BatteryWarningIcon
         className={ICON_CLASS}
         weight={ICON_WEIGHT}
       />
@@ -51,7 +51,7 @@ const statusConfigs: Record<string, StatusConfig> = {
     color: "text-poster-dark",
     translationKey: "status.lunch",
     icon: (
-      <BatteryCharging
+      <BatteryChargingIcon
         className={ICON_CLASS}
         weight={ICON_WEIGHT}
       />
@@ -61,7 +61,7 @@ const statusConfigs: Record<string, StatusConfig> = {
     color: "text-poster-dark",
     translationKey: "status.work",
     icon: (
-      <Laptop
+      <LaptopIcon
         className={ICON_CLASS}
         weight={ICON_WEIGHT}
       />
@@ -71,7 +71,7 @@ const statusConfigs: Record<string, StatusConfig> = {
     color: "text-poster-dark",
     translationKey: "status.free",
     icon: (
-      <SunHorizon
+      <SunHorizonIcon
         className={ICON_CLASS}
         weight={ICON_WEIGHT}
       />
@@ -81,7 +81,7 @@ const statusConfigs: Record<string, StatusConfig> = {
     color: "text-poster-dark",
     translationKey: "status.listening",
     icon: (
-      <MusicNote
+      <MusicNoteIcon
         className={ICON_CLASS}
         weight={ICON_WEIGHT}
       />

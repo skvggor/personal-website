@@ -102,9 +102,9 @@ function CodeTopology({
   brackets,
   dots,
 }: {
-  lines: CodeLine[];
-  brackets: ScopeBracket[];
-  dots: CommitDot[];
+  readonly lines: CodeLine[];
+  readonly brackets: ScopeBracket[];
+  readonly dots: CommitDot[];
 }) {
   return (
     <>

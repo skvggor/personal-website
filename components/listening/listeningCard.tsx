@@ -1,6 +1,6 @@
 "use client";
 
-import { Disc, Waveform } from "@phosphor-icons/react";
+import { DiscIcon, WaveformIcon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import type { ReactNode } from "react";
@@ -45,7 +45,7 @@ export default function ListeningCard({
               ease: "easeInOut",
             }}
           >
-            <Waveform
+            <WaveformIcon
               size={20}
               weight="bold"
               className="text-poster-cream"
@@ -58,7 +58,7 @@ export default function ListeningCard({
       <div className="flex flex-col gap-0.5 min-w-0">
         <span className="flex items-center gap-1.5 text-poster-dark/70 text-[0.65rem] min-[2560px]:text-[0.5vw] font-bold uppercase tracking-[0.15em]">
           {isPlaying ? (
-            <Disc
+            <DiscIcon
               size={12}
               weight="bold"
               className="animate-spin"

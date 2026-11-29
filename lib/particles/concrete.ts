@@ -29,73 +29,109 @@ export const DEFAULT_CONCRETE_OPTIONS: ConcreteRenderOptions = {
 
 const SQUARE_ROOT_OF_TWO = Math.SQRT2;
 
+function indexFor(x: number, y: number, width: number): number {
+  return y * width + x;
+}
+
+function accumulateForward(
+  distance: Float32Array,
+  width: number,
+  x: number,
+  y: number,
+): number {
+  const index = indexFor(x, y, width);
+
+  let minimum = distance[index];
+
+  if (x > 0) {
+    minimum = Math.min(minimum, distance[indexFor(x - 1, y, width)] + 1);
+  }
+
+  if (y > 0) {
+    minimum = Math.min(minimum, distance[indexFor(x, y - 1, width)] + 1);
+
+    if (x > 0) {
+      minimum = Math.min(
+        minimum,
+        distance[indexFor(x - 1, y - 1, width)] + SQUARE_ROOT_OF_TWO,
+      );
+    }
+
+    if (x < width - 1) {
+      minimum = Math.min(
+        minimum,
+        distance[indexFor(x + 1, y - 1, width)] + SQUARE_ROOT_OF_TWO,
+      );
+    }
+  }
+
+  return minimum;
+}
+
+function accumulateBackward(
+  distance: Float32Array,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+): number {
+  const index = indexFor(x, y, width);
+
+  let minimum = distance[index];
+
+  if (x < width - 1) {
+    minimum = Math.min(minimum, distance[indexFor(x + 1, y, width)] + 1);
+  }
+
+  if (y < height - 1) {
+    minimum = Math.min(minimum, distance[indexFor(x, y + 1, width)] + 1);
+
+    if (x > 0) {
+      minimum = Math.min(
+        minimum,
+        distance[indexFor(x - 1, y + 1, width)] + SQUARE_ROOT_OF_TWO,
+      );
+    }
+
+    if (x < width - 1) {
+      minimum = Math.min(
+        minimum,
+        distance[indexFor(x + 1, y + 1, width)] + SQUARE_ROOT_OF_TWO,
+      );
+    }
+  }
+
+  return minimum;
+}
+
 export function distanceTransform(
   mask: Uint8Array,
   width: number,
   height: number,
 ): Float32Array {
   const distance = new Float32Array(width * height);
+
   for (let index = 0; index < distance.length; index += 1) {
     distance[index] = mask[index] > 0 ? Number.POSITIVE_INFINITY : 0;
   }
 
-  const indexFor = (x: number, y: number) => y * width + x;
-
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const current = indexFor(x, y);
-      if (mask[current] === 0) {
-        continue;
-      }
-      let minimum = distance[current];
-      if (x > 0) {
-        minimum = Math.min(minimum, distance[indexFor(x - 1, y)] + 1);
-      }
-      if (y > 0) {
-        minimum = Math.min(minimum, distance[indexFor(x, y - 1)] + 1);
-        if (x > 0) {
-          minimum = Math.min(
-            minimum,
-            distance[indexFor(x - 1, y - 1)] + SQUARE_ROOT_OF_TWO,
-          );
-        }
-        if (x < width - 1) {
-          minimum = Math.min(
-            minimum,
-            distance[indexFor(x + 1, y - 1)] + SQUARE_ROOT_OF_TWO,
-          );
-        }
-      }
-      distance[current] = minimum;
+      const index = indexFor(x, y, width);
+
+      if (mask[index] === 0) continue;
+
+      distance[index] = accumulateForward(distance, width, x, y);
     }
   }
 
   for (let y = height - 1; y >= 0; y -= 1) {
     for (let x = width - 1; x >= 0; x -= 1) {
-      const current = indexFor(x, y);
-      if (mask[current] === 0) {
-        continue;
-      }
-      let minimum = distance[current];
-      if (x < width - 1) {
-        minimum = Math.min(minimum, distance[indexFor(x + 1, y)] + 1);
-      }
-      if (y < height - 1) {
-        minimum = Math.min(minimum, distance[indexFor(x, y + 1)] + 1);
-        if (x > 0) {
-          minimum = Math.min(
-            minimum,
-            distance[indexFor(x - 1, y + 1)] + SQUARE_ROOT_OF_TWO,
-          );
-        }
-        if (x < width - 1) {
-          minimum = Math.min(
-            minimum,
-            distance[indexFor(x + 1, y + 1)] + SQUARE_ROOT_OF_TWO,
-          );
-        }
-      }
-      distance[current] = minimum;
+      const index = indexFor(x, y, width);
+
+      if (mask[index] === 0) continue;
+
+      distance[index] = accumulateBackward(distance, width, height, x, y);
     }
   }
 

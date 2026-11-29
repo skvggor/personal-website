@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 
 interface AnimatedNumberProps {
-  target: number;
-  duration?: number;
-  decimals?: number;
-  suffix?: string;
+  readonly target: number;
+  readonly duration?: number;
+  readonly decimals?: number;
+  readonly suffix?: string;
 }
 
 export default function AnimatedNumber({
@@ -21,7 +21,7 @@ export default function AnimatedNumber({
 
   useEffect(() => {
     const animate = (timestamp: number) => {
-      if (startTimeRef.current === null) startTimeRef.current = timestamp;
+      startTimeRef.current ??= timestamp;
 
       const elapsed = timestamp - startTimeRef.current;
       const progress = Math.min(elapsed / duration, 1);

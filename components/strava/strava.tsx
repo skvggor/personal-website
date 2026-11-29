@@ -1,4 +1,4 @@
-import { Bicycle } from "@phosphor-icons/react/dist/ssr";
+import { BicycleIcon } from "@phosphor-icons/react/dist/ssr";
 
 import AnimatedNumber from "@/components/animatedNumber/animatedNumber";
 import Loading from "@/components/loading/loading";
@@ -41,7 +41,7 @@ export default async function Strava({ type }: StravaProps) {
 
   return stravaContent.distance != null ? (
     <div className="sport flex items-center gap-2 min-[2560px]:gap-2">
-      <Bicycle
+      <BicycleIcon
         size={18}
         weight="bold"
         className="text-poster-dark/80 min-[2560px]:!h-[0.85vw] min-[2560px]:!w-[0.85vw]"

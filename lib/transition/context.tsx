@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useCallback,
   useContext,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -45,11 +46,12 @@ export function TransitionProvider({
     [phase],
   );
 
-  return (
-    <TransitionContext value={{ phase, triggerTransition }}>
-      {children}
-    </TransitionContext>
+  const contextValue = useMemo(
+    () => ({ phase, triggerTransition }),
+    [phase, triggerTransition],
   );
+
+  return <TransitionContext value={contextValue}>{children}</TransitionContext>;
 }
 
 export function usePageTransition() {

@@ -1,10 +1,10 @@
 "use client";
 
-import { ChatCircleDots } from "@phosphor-icons/react";
+import { ChatCircleDotsIcon } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 
 interface AnnouncementTriggerProps {
-  onClick: () => void;
+  readonly onClick: () => void;
 }
 
 export default function AnnouncementTrigger({
@@ -20,7 +20,7 @@ export default function AnnouncementTrigger({
       whileHover={{ scale: 1.1 }}
       whileTap={{ scale: 0.95 }}
     >
-      <ChatCircleDots
+      <ChatCircleDotsIcon
         size={16}
         weight="bold"
       />

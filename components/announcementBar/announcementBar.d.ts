@@ -9,5 +9,5 @@ export interface AnnouncementBarConfig {
 }
 
 export interface AnnouncementBarProps {
-  config: AnnouncementBarConfig;
+  readonly config: AnnouncementBarConfig;
 }
