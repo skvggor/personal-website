@@ -46,6 +46,7 @@ function createWebGlStub(): WebGlStub {
     POINTS: 0,
     COLOR_BUFFER_BIT: 16384,
     BLEND: 3042,
+    ONE: 1,
     SRC_ALPHA: 770,
     ONE_MINUS_SRC_ALPHA: 771,
   };

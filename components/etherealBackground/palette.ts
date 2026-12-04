@@ -95,27 +95,27 @@ export function createEtherealPalette(
     base: hslToRgb(
       baseHue,
       randomBetween(0.32, 0.5, random),
-      randomBetween(0.05, 0.08, random),
+      randomBetween(0.04, 0.07, random),
     ),
     primary: hslToRgb(
       primaryHue,
-      randomBetween(0.62, 0.84, random),
-      randomBetween(0.42, 0.54, random),
+      randomBetween(0.56, 0.78, random),
+      randomBetween(0.22, 0.32, random),
     ),
     secondary: hslToRgb(
       secondaryHue,
-      randomBetween(0.46, 0.72, random),
-      randomBetween(0.32, 0.46, random),
+      randomBetween(0.45, 0.7, random),
+      randomBetween(0.17, 0.26, random),
     ),
     tertiary: hslToRgb(
       tertiaryHue,
-      randomBetween(0.44, 0.68, random),
-      randomBetween(0.3, 0.44, random),
+      randomBetween(0.42, 0.66, random),
+      randomBetween(0.15, 0.24, random),
     ),
     highlight: hslToRgb(
-      wrapHue(primaryHue + randomBetween(-8, 16, random)),
-      randomBetween(0.55, 0.78, random),
-      randomBetween(0.68, 0.78, random),
+      wrapHue(primaryHue + randomBetween(-8, 14, random)),
+      randomBetween(0.52, 0.74, random),
+      randomBetween(0.38, 0.5, random),
     ),
     seed: randomBetween(0, 100, random),
   };
