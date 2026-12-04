@@ -241,7 +241,7 @@ export function useParticleMorphCanvas(
 
         renderingContext.enable(renderingContext.BLEND);
         renderingContext.blendFunc(
-          renderingContext.SRC_ALPHA,
+          renderingContext.ONE,
           renderingContext.ONE_MINUS_SRC_ALPHA,
         );
 

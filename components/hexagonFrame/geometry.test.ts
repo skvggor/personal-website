@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  computeFacetLabelTransform,
+  computeInnerParallax,
   createInitialTracks,
   createRandomKeyframe,
   DEFAULT_HEXAGON_CONFIG,
   formatHexagonClipPath,
+  formatHexagonSvgPoints,
+  formatInnerParallaxTransform,
+  getHexagonPoints,
   getRegularHexagonClipPath,
+  getRegularHexagonKeyframes,
   randomInRange,
   sampleVertexTrack,
   smoothstep,
@@ -89,5 +95,43 @@ describe("hexagonFrame geometry", () => {
     }));
     const clipPath = formatHexagonClipPath(keyframes);
     expect(clipPath).toContain("50.00% 10.00%");
+  });
+
+  it("formats SVG polygon points and computes an outward facet label transform", () => {
+    const points = getHexagonPoints(getRegularHexagonKeyframes(0.48));
+    const svgPoints = formatHexagonSvgPoints(points);
+    expect(svgPoints.split(" ")).toHaveLength(6);
+
+    const transform = computeFacetLabelTransform(points);
+    expect(transform.x).toBeGreaterThan(50);
+    expect(transform.y).toBeGreaterThan(80);
+    expect(transform.angleDegrees).toBeCloseTo(-30, 1);
+
+    const reversedTransform = computeFacetLabelTransform(points, 2, 3);
+    expect(reversedTransform.angleDegrees).toBeCloseTo(-30, 1);
+    expect(reversedTransform.x).toBeCloseTo(transform.x, 3);
+    expect(reversedTransform.y).toBeCloseTo(transform.y, 3);
+
+    const topLeftTransform = computeFacetLabelTransform(points, 4, 5);
+    expect(topLeftTransform.x).toBeLessThan(20);
+    expect(Math.abs(topLeftTransform.angleDegrees)).toBeLessThanOrEqual(90);
+  });
+
+  it("computes clamped 3D inner parallax transforms from polygon centroid and time", () => {
+    const shiftedPoints = [
+      { x: 60, y: 60 },
+      { x: 60, y: 60 },
+    ];
+    const parallax = computeInnerParallax(shiftedPoints, 0);
+    expect(parallax.translateXPercent).toBeGreaterThanOrEqual(-3.2);
+    expect(parallax.translateXPercent).toBeLessThanOrEqual(3.2);
+    expect(parallax.scale).toBe(1.09);
+
+    const css = formatInnerParallaxTransform(parallax);
+    expect(css).toContain("perspective(650px)");
+    expect(css).toContain("translate3d(");
+    expect(css).toContain("rotateX(");
+    expect(css).toContain("rotateY(");
+    expect(css).toContain("scale(1.09)");
   });
 });

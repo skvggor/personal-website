@@ -94,11 +94,11 @@ export const etherealFragmentShader = /* glsl */ `
     color = mix(color, warmTone, smoothstep(0.32, 0.88, clamp(length(q) * 0.85, 0.0, 1.0)));
     color = mix(color, uTertiary, smoothstep(0.38, 0.86, r.x) * 0.55);
 
-    float crest = smoothstep(0.62, 0.94, flow * 0.65 + r.y * 0.5);
-    color += uHighlight * crest * 0.28;
+    float crest = smoothstep(0.64, 0.95, flow * 0.65 + r.y * 0.5);
+    color += uHighlight * crest * 0.16;
 
-    float vignette = 1.0 - smoothstep(0.35, 1.45, length(centered));
-    color *= mix(0.68, 1.06, vignette);
+    float vignette = 1.0 - smoothstep(0.32, 1.42, length(centered));
+    color *= mix(0.6, 1.0, vignette);
 
     float grain = (hash(gl_FragCoord.xy + fract(uTime) * 100.0) - 0.5) / 140.0;
     color = clamp(color + grain, 0.0, 1.0);
