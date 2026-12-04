@@ -19,6 +19,7 @@ export default defineConfig({
         "lib/particles/**/*.ts",
         "components/particles/**/*.{ts,tsx}",
         "components/hexagonFrame/**/*.{ts,tsx}",
+        "components/etherealBackground/**/*.{ts,tsx}",
         "scripts/sonar-report.mjs",
         "lib/announcement.ts",
         "lib/seigaiha.ts",
