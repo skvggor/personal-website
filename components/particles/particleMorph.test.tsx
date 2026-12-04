@@ -18,6 +18,7 @@ interface WebGlStub {
   deleteBuffer: ReturnType<typeof vi.fn>;
   getExtension: ReturnType<typeof vi.fn>;
   uniform1f: ReturnType<typeof vi.fn>;
+  clearColor: ReturnType<typeof vi.fn>;
 }
 
 function createWebGlStub(): WebGlStub {
@@ -31,6 +32,7 @@ function createWebGlStub(): WebGlStub {
     getAttribLocation: vi.fn(() => 0),
     getUniformLocation: vi.fn((_program: unknown, name: string) => ({ name })),
     uniform1f: vi.fn(),
+    clearColor: vi.fn(),
     createShader: vi.fn(() => ({})),
     createProgram: vi.fn(() => ({})),
     createBuffer: vi.fn(() => ({})),
@@ -326,5 +328,28 @@ describe("ParticleMorph", () => {
       },
       { timeout: 3000, interval: 20 },
     );
+  });
+
+  it("keeps the canvas transparent during the countdown when transparentDuringCountdown is enabled", async () => {
+    const { webglStub, container } = mountWithWebGl({
+      backgroundColor: "#120c07",
+      transparentDuringCountdown: true,
+      countdownFrom: 3,
+      morphDurationMilliseconds: 1000,
+      stageHoldMilliseconds: 1000,
+    });
+
+    const canvas = container.querySelector("canvas") as HTMLCanvasElement;
+    expect(canvas.style.backgroundColor).toBe("transparent");
+
+    await vi.waitFor(
+      () => {
+        expect(webglStub.clearColor).toHaveBeenCalled();
+      },
+      { timeout: 3000, interval: 20 },
+    );
+
+    const firstClear = webglStub.clearColor.mock.calls[0];
+    expect(firstClear).toEqual([0, 0, 0, 0]);
   });
 });

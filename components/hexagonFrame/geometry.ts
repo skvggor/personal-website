@@ -22,8 +22,8 @@ export const DEFAULT_HEXAGON_CONFIG: HexagonAnimationConfig = {
   minRadius: 0.41,
   maxRadius: 0.5,
   maxAngleOffset: 0.16,
-  minDurationMs: 2200,
-  maxDurationMs: 4200,
+  minDurationMs: 1000,
+  maxDurationMs: 2000,
 };
 
 const VERTEX_COUNT = 6;

@@ -32,6 +32,7 @@ export interface ParticleMorphConfiguration {
   readonly hoverMorphMilliseconds: number;
   readonly hoverHintIntervalMilliseconds: number;
   readonly hoverHintDurationMilliseconds: number;
+  readonly transparentDuringCountdown: boolean;
   readonly onInitialAnimationComplete?: () => void;
 }
 
@@ -66,6 +67,7 @@ export function useParticleMorphCanvas(
     hoverMorphMilliseconds,
     hoverHintIntervalMilliseconds,
     hoverHintDurationMilliseconds,
+    transparentDuringCountdown,
     onInitialAnimationComplete,
   } = configuration;
 
@@ -76,11 +78,22 @@ export function useParticleMorphCanvas(
   const onInitialAnimationCompleteReference = useRef(
     onInitialAnimationComplete,
   );
+  const backgroundReference = useRef({
+    color: resolveColor(backgroundColor, BLACK),
+    alpha: backgroundColor ? 1 : 0,
+  });
   const [renderFallback, setRenderFallback] = useState(false);
 
   useEffect(() => {
     onInitialAnimationCompleteReference.current = onInitialAnimationComplete;
   }, [onInitialAnimationComplete]);
+
+  useEffect(() => {
+    backgroundReference.current = {
+      color: resolveColor(backgroundColor, BLACK),
+      alpha: backgroundColor ? 1 : 0,
+    };
+  }, [backgroundColor]);
 
   useEffect(() => {
     const canvas = canvasReference.current;
@@ -231,13 +244,6 @@ export function useParticleMorphCanvas(
           renderingContext.SRC_ALPHA,
           renderingContext.ONE_MINUS_SRC_ALPHA,
         );
-        const background = resolveColor(backgroundColor, BLACK);
-        renderingContext.clearColor(
-          background.red,
-          background.green,
-          background.blue,
-          backgroundColor ? 1 : 0,
-        );
 
         const progressLocation = renderingContext.getUniformLocation(
           program,
@@ -320,6 +326,17 @@ export function useParticleMorphCanvas(
             completeInitialAnimation();
           }
 
+          const { color: background, alpha: maxBackgroundAlpha } =
+            backgroundReference.current;
+          const backgroundAlpha = transparentDuringCountdown
+            ? maxBackgroundAlpha * easeInOutCubic(state.floatingFactor)
+            : maxBackgroundAlpha;
+          renderingContext.clearColor(
+            background.red * backgroundAlpha,
+            background.green * backgroundAlpha,
+            background.blue * backgroundAlpha,
+            backgroundAlpha,
+          );
           renderingContext.clear(renderingContext.COLOR_BUFFER_BIT);
           renderingContext.uniform1f(
             progressLocation,
@@ -410,12 +427,12 @@ export function useParticleMorphCanvas(
     brightnessThreshold,
     floatingAmplitude,
     pointFillRatio,
-    backgroundColor,
     strideOverride,
     digitFontVariable,
     hoverMorphMilliseconds,
     hoverHintIntervalMilliseconds,
     hoverHintDurationMilliseconds,
+    transparentDuringCountdown,
   ]);
 
   return { canvasReference, renderFallback };

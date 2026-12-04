@@ -24,6 +24,7 @@ export interface ParticleMorphProps {
   readonly hoverMorphMilliseconds?: number;
   readonly hoverHintIntervalMilliseconds?: number;
   readonly hoverHintDurationMilliseconds?: number;
+  readonly transparentDuringCountdown?: boolean;
   readonly onInitialAnimationComplete?: () => void;
 }
 
@@ -48,6 +49,7 @@ export default function ParticleMorph({
   hoverMorphMilliseconds = 700,
   hoverHintIntervalMilliseconds = 0,
   hoverHintDurationMilliseconds = 1400,
+  transparentDuringCountdown = false,
   onInitialAnimationComplete,
 }: ParticleMorphProps) {
   const configuration: ParticleMorphConfiguration = {
@@ -67,6 +69,7 @@ export default function ParticleMorph({
     hoverMorphMilliseconds,
     hoverHintIntervalMilliseconds,
     hoverHintDurationMilliseconds,
+    transparentDuringCountdown,
     onInitialAnimationComplete,
   };
 
@@ -80,6 +83,7 @@ export default function ParticleMorph({
         alt="Particle morphing fallback"
         width={width}
         height={height}
+        className="h-auto w-full"
         style={{ borderRadius: circular ? "50%" : "0.5rem" }}
       />
     );
@@ -92,9 +96,14 @@ export default function ParticleMorph({
       height={height}
       style={{
         width,
-        height,
+        height: "auto",
+        maxWidth: "100%",
+        aspectRatio: `${width} / ${height}`,
         borderRadius: circular ? "50%" : "0.5rem",
-        backgroundColor: backgroundColor ?? "transparent",
+        backgroundColor:
+          transparentDuringCountdown || !backgroundColor
+            ? "transparent"
+            : backgroundColor,
       }}
       aria-label="Particle morphing animation"
     />
