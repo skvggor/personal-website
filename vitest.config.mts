@@ -16,10 +16,9 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html", "lcov"],
       include: [
-        "lib/particles/**/*.ts",
-        "components/particles/**/*.{ts,tsx}",
-        "components/hexagonFrame/**/*.{ts,tsx}",
-        "components/etherealBackground/**/*.{ts,tsx}",
+        "lib/pixel/**/*.ts",
+        "lib/random.ts",
+        "components/pixel/**/*.{ts,tsx}",
         "scripts/sonar-report.mjs",
         "lib/announcement.ts",
         "lib/seigaiha.ts",

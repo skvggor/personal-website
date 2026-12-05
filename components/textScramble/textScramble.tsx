@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createRandom } from "@/lib/particles/origins";
+import { createRandom } from "@/lib/random";
 
 interface TextScrambleProps {
   readonly text: string;
