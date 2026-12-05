@@ -136,6 +136,57 @@ function quantizeTrueColor(
   ];
 }
 
+function mapStyleColor(
+  rgb: RgbColor,
+  x: number,
+  y: number,
+  style: PixelStyle,
+  theme: PixelThemeConfig,
+  contrast: number,
+): RgbColor {
+  const adjustedLuma = applyContrast(luminance(rgb), contrast);
+
+  if (style === "bayer4") {
+    return mapToRamp(adjustedLuma, bayerThreshold4(x, y), theme.ramp4);
+  }
+  if (style === "duotone") {
+    return adjustedLuma > bayerThreshold8(x, y) ? theme.paper : theme.ink;
+  }
+  if (style === "indexed") {
+    return mapToRamp(adjustedLuma, bayerThreshold4(x, y), theme.ramp6);
+  }
+  return quantizeTrueColor(rgb, bayerThreshold4(x, y), contrast);
+}
+
+function resolveMaskedPixel(
+  sourceRgba: Uint8ClampedArray,
+  offset: number,
+  x: number,
+  y: number,
+  maskSize: number,
+  options: PixelProcessOptions,
+): readonly [number, number, number, number] {
+  const { style, shape, theme, showBorder = true, contrast = 1.14 } = options;
+
+  if (!isInsidePixelMask(x, y, maskSize, shape)) {
+    return [0, 0, 0, 0];
+  }
+  if (showBorder && isMaskBorderPixel(x, y, maskSize, shape)) {
+    return [theme.border[0], theme.border[1], theme.border[2], 255];
+  }
+  if (sourceRgba[offset + 3] === 0) {
+    return [theme.bg[0], theme.bg[1], theme.bg[2], 255];
+  }
+
+  const rgb: RgbColor = [
+    sourceRgba[offset],
+    sourceRgba[offset + 1],
+    sourceRgba[offset + 2],
+  ];
+  const mapped = mapStyleColor(rgb, x, y, style, theme, contrast);
+  return [mapped[0], mapped[1], mapped[2], 255];
+}
+
 export function applyPixelStyle(
   sourceRgba: Uint8ClampedArray,
   width: number,
@@ -143,63 +194,23 @@ export function applyPixelStyle(
   options: PixelProcessOptions,
 ): Uint8ClampedArray {
   const output = new Uint8ClampedArray(sourceRgba.length);
-  const { style, shape, theme, showBorder = true, contrast = 1.14 } = options;
   const maskSize = Math.min(width, height);
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       const offset = (y * width + x) * 4;
-
-      if (!isInsidePixelMask(x, y, maskSize, shape)) {
-        output[offset] = 0;
-        output[offset + 1] = 0;
-        output[offset + 2] = 0;
-        output[offset + 3] = 0;
-        continue;
-      }
-
-      if (showBorder && isMaskBorderPixel(x, y, maskSize, shape)) {
-        output[offset] = theme.border[0];
-        output[offset + 1] = theme.border[1];
-        output[offset + 2] = theme.border[2];
-        output[offset + 3] = 255;
-        continue;
-      }
-
-      const alpha = sourceRgba[offset + 3];
-      if (alpha === 0) {
-        output[offset] = theme.bg[0];
-        output[offset + 1] = theme.bg[1];
-        output[offset + 2] = theme.bg[2];
-        output[offset + 3] = 255;
-        continue;
-      }
-
-      const rgb: RgbColor = [
-        sourceRgba[offset],
-        sourceRgba[offset + 1],
-        sourceRgba[offset + 2],
-      ];
-      const rawLuma = luminance(rgb);
-      const adjustedLuma = applyContrast(rawLuma, contrast);
-
-      let mapped: RgbColor;
-
-      if (style === "bayer4") {
-        mapped = mapToRamp(adjustedLuma, bayerThreshold4(x, y), theme.ramp4);
-      } else if (style === "duotone") {
-        const threshold = bayerThreshold8(x, y);
-        mapped = adjustedLuma > threshold ? theme.paper : theme.ink;
-      } else if (style === "indexed") {
-        mapped = mapToRamp(adjustedLuma, bayerThreshold4(x, y), theme.ramp6);
-      } else {
-        mapped = quantizeTrueColor(rgb, bayerThreshold4(x, y), contrast);
-      }
-
-      output[offset] = mapped[0];
-      output[offset + 1] = mapped[1];
-      output[offset + 2] = mapped[2];
-      output[offset + 3] = 255;
+      const [r, g, b, a] = resolveMaskedPixel(
+        sourceRgba,
+        offset,
+        x,
+        y,
+        maskSize,
+        options,
+      );
+      output[offset] = r;
+      output[offset + 1] = g;
+      output[offset + 2] = b;
+      output[offset + 3] = a;
     }
   }
 

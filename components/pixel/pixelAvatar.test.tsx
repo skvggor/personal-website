@@ -10,16 +10,18 @@ describe("pixel canvas components", () => {
   const putImageData = vi.fn();
   const drawImage = vi.fn();
   const clearRect = vi.fn();
+  let reducedMotion = true;
 
   beforeEach(() => {
     putImageData.mockClear();
     drawImage.mockClear();
     clearRect.mockClear();
+    reducedMotion = true;
 
     Object.defineProperty(window, "matchMedia", {
       writable: true,
       value: vi.fn().mockImplementation(() => ({
-        matches: true,
+        matches: reducedMotion,
         addEventListener: vi.fn(),
         removeEventListener: vi.fn(),
       })),
@@ -74,9 +76,9 @@ describe("pixel canvas components", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders PixelAvatar canvas with pixelated image rendering and handles pointer hover", () => {
+  it("renders PixelAvatar canvas and handles pointer hover and leave", () => {
     const theme = getPixelTheme("sumi");
-    const { getByRole } = render(
+    const { getByLabelText } = render(
       <PixelAvatar
         src="/profile.avif"
         alt="Marcos Lima"
@@ -88,9 +90,7 @@ describe("pixel canvas components", () => {
       />,
     );
 
-    const canvas = getByRole("img", {
-      name: "Marcos Lima",
-    }) as HTMLCanvasElement;
+    const canvas = getByLabelText("Marcos Lima") as HTMLCanvasElement;
     expect(canvas.style.imageRendering).toBe("pixelated");
     expect(putImageData).toHaveBeenCalled();
 
@@ -110,13 +110,70 @@ describe("pixel canvas components", () => {
     fireEvent.pointerMove(canvas, { clientX: 160, clientY: 160 });
     expect(putImageData.mock.calls.length).toBeGreaterThan(callsBefore);
 
+    // Same logical cell should not trigger redundant repaint
+    const callsSameCell = putImageData.mock.calls.length;
+    fireEvent.pointerMove(canvas, { clientX: 161, clientY: 161 });
+    expect(putImageData.mock.calls.length).toBe(callsSameCell);
+
     fireEvent.pointerLeave(canvas);
-    expect(putImageData.mock.calls.length).toBeGreaterThan(callsBefore + 1);
+    expect(putImageData.mock.calls.length).toBeGreaterThan(callsSameCell);
   });
 
-  it("renders PixelAmbientBackground canvas in static reduced-motion mode", () => {
+  it("animates PixelAvatar reveal when motion is allowed", () => {
+    reducedMotion = false;
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+    const theme = getPixelTheme("sumi");
+    render(
+      <PixelAvatar
+        src="/profile.avif"
+        alt="Marcos Lima animated"
+        gridSize={16}
+        styleMode="indexed"
+        shape="circle"
+        theme={theme}
+        animateReveal
+      />,
+    );
+
+    expect(frames.length).toBe(1);
+    const start = performance.now();
+    frames[0](start + 100);
+    expect(frames.length).toBe(2);
+    frames[1](start + 1000);
+    expect(putImageData).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores pointer interactions when interactive is false", () => {
+    const theme = getPixelTheme("sumi");
+    const { getByLabelText } = render(
+      <PixelAvatar
+        src="/profile.avif"
+        alt="Static avatar"
+        gridSize={16}
+        styleMode="indexed"
+        shape="circle"
+        theme={theme}
+        interactive={false}
+        animateReveal={false}
+      />,
+    );
+
+    const canvas = getByLabelText("Static avatar");
+    const callsBefore = putImageData.mock.calls.length;
+    fireEvent.pointerMove(canvas, { clientX: 20, clientY: 20 });
+    fireEvent.pointerLeave(canvas);
+    expect(putImageData.mock.calls.length).toBe(callsBefore);
+  });
+
+  it("renders PixelAmbientBackground in static and animated modes with pointer and resize", () => {
     const theme = getPixelTheme("terracotta");
-    const { container } = render(
+    const { container, unmount } = render(
       <PixelAmbientBackground
         theme={theme}
         pixelSize={8}
@@ -127,6 +184,33 @@ describe("pixel canvas components", () => {
     const canvas = container.querySelector("canvas");
     expect(canvas).not.toBeNull();
     expect(canvas?.style.imageRendering).toBe("pixelated");
-    expect(putImageData).toHaveBeenCalled();
+    expect(putImageData).toHaveBeenCalledTimes(1);
+    unmount();
+
+    reducedMotion = false;
+    putImageData.mockClear();
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+
+    render(
+      <PixelAmbientBackground
+        theme={theme}
+        pixelSize={16}
+        animated
+      />,
+    );
+
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: 200, clientY: 120 }),
+    );
+    window.dispatchEvent(new Event("resize"));
+
+    expect(frames.length).toBe(1);
+    frames[0](performance.now() + 100);
+    expect(putImageData).toHaveBeenCalledTimes(1);
   });
 });

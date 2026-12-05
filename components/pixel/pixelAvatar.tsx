@@ -22,6 +22,11 @@ export interface PixelAvatarProps {
   readonly className?: string;
 }
 
+interface HoverCell {
+  readonly x: number;
+  readonly y: number;
+}
+
 const REVEAL_DURATION_MS = 720;
 
 function drawSquareCover(
@@ -45,6 +50,68 @@ function drawSquareCover(
   ctx.drawImage(image, sx, sy, side, side, 0, 0, size, size);
 }
 
+function isPixelRevealed(
+  x: number,
+  y: number,
+  gridSize: number,
+  progress: number,
+): boolean {
+  if (progress >= 1) {
+    return true;
+  }
+  const threshold = bayerThreshold4(x, y);
+  const rowBias = (y / gridSize) * 0.35;
+  return progress * 1.35 >= threshold + rowBias;
+}
+
+function computeHoverLift(
+  x: number,
+  y: number,
+  hover: HoverCell | null,
+  radiusSq: number,
+): number {
+  if (!hover) {
+    return 0;
+  }
+  const dx = x - hover.x;
+  const dy = y - hover.y;
+  const distSq = dx * dx + dy * dy;
+  if (distSq > radiusSq) {
+    return 0;
+  }
+  return (1 - distSq / radiusSq) * 26;
+}
+
+function paintAvatarFrame(
+  ctx: CanvasRenderingContext2D,
+  processed: Uint8ClampedArray,
+  gridSize: number,
+  progress: number,
+  hover: HoverCell | null,
+): void {
+  const frame = ctx.createImageData(gridSize, gridSize);
+  const out = frame.data;
+  const radiusSq = Math.max(9, Math.round(gridSize * 0.14) ** 2);
+
+  for (let y = 0; y < gridSize; y += 1) {
+    for (let x = 0; x < gridSize; x += 1) {
+      const offset = (y * gridSize + x) * 4;
+      const alpha = processed[offset + 3];
+      if (alpha === 0 || !isPixelRevealed(x, y, gridSize, progress)) {
+        continue;
+      }
+
+      const lift = computeHoverLift(x, y, hover, radiusSq);
+      out[offset] = Math.min(255, Math.round(processed[offset] + lift));
+      out[offset + 1] = Math.min(255, Math.round(processed[offset + 1] + lift));
+      out[offset + 2] = Math.min(255, Math.round(processed[offset + 2] + lift));
+      out[offset + 3] = alpha;
+    }
+  }
+
+  ctx.putImageData(frame, 0, 0);
+}
+
 export default function PixelAvatar({
   src,
   alt,
@@ -59,7 +126,7 @@ export default function PixelAvatar({
 }: PixelAvatarProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const processedRef = useRef<Uint8ClampedArray | null>(null);
-  const hoverCellRef = useRef<{ x: number; y: number } | null>(null);
+  const hoverCellRef = useRef<HoverCell | null>(null);
   const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
 
   useEffect(() => {
@@ -114,56 +181,10 @@ export default function PixelAvatar({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const paintFrame = (progress: number) => {
-      const frame = ctx.createImageData(gridSize, gridSize);
-      const out = frame.data;
-      const hover = hoverCellRef.current;
-      const radiusSq = Math.max(9, Math.round(gridSize * 0.14) ** 2);
-
-      for (let y = 0; y < gridSize; y += 1) {
-        for (let x = 0; x < gridSize; x += 1) {
-          const offset = (y * gridSize + x) * 4;
-          const alpha = processed[offset + 3];
-          if (alpha === 0) {
-            continue;
-          }
-
-          if (progress < 1) {
-            const threshold = bayerThreshold4(x, y);
-            const rowBias = (y / gridSize) * 0.35;
-            if (progress * 1.35 < threshold + rowBias) {
-              continue;
-            }
-          }
-
-          let r = processed[offset];
-          let g = processed[offset + 1];
-          let b = processed[offset + 2];
-
-          if (hover && interactive) {
-            const dx = x - hover.x;
-            const dy = y - hover.y;
-            const distSq = dx * dx + dy * dy;
-            if (distSq <= radiusSq) {
-              const lift = (1 - distSq / radiusSq) * 26;
-              r = Math.min(255, Math.round(r + lift));
-              g = Math.min(255, Math.round(g + lift));
-              b = Math.min(255, Math.round(b + lift));
-            }
-          }
-
-          out[offset] = r;
-          out[offset + 1] = g;
-          out[offset + 2] = b;
-          out[offset + 3] = alpha;
-        }
-      }
-
-      ctx.putImageData(frame, 0, 0);
-    };
+    const activeHover = () => (interactive ? hoverCellRef.current : null);
 
     if (!animateReveal || prefersReducedMotion) {
-      paintFrame(1);
+      paintAvatarFrame(ctx, processed, gridSize, 1, activeHover());
       return;
     }
 
@@ -171,9 +192,8 @@ export default function PixelAvatar({
     const startTime = performance.now();
 
     const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / REVEAL_DURATION_MS);
-      paintFrame(progress);
+      const progress = Math.min(1, (now - startTime) / REVEAL_DURATION_MS);
+      paintAvatarFrame(ctx, processed, gridSize, progress, activeHover());
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
       }
@@ -195,51 +215,17 @@ export default function PixelAvatar({
   const repaintInteractive = () => {
     const canvas = canvasRef.current;
     const processed = processedRef.current;
-    if (!canvas || !processed) {
+    const ctx = canvas?.getContext("2d");
+    if (!ctx || !processed) {
       return;
     }
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return;
-    }
-
-    const frame = ctx.createImageData(gridSize, gridSize);
-    const out = frame.data;
-    const hover = hoverCellRef.current;
-    const radiusSq = Math.max(9, Math.round(gridSize * 0.14) ** 2);
-
-    for (let y = 0; y < gridSize; y += 1) {
-      for (let x = 0; x < gridSize; x += 1) {
-        const offset = (y * gridSize + x) * 4;
-        const alpha = processed[offset + 3];
-        if (alpha === 0) {
-          continue;
-        }
-
-        let r = processed[offset];
-        let g = processed[offset + 1];
-        let b = processed[offset + 2];
-
-        if (hover && interactive) {
-          const dx = x - hover.x;
-          const dy = y - hover.y;
-          const distSq = dx * dx + dy * dy;
-          if (distSq <= radiusSq) {
-            const lift = (1 - distSq / radiusSq) * 26;
-            r = Math.min(255, Math.round(r + lift));
-            g = Math.min(255, Math.round(g + lift));
-            b = Math.min(255, Math.round(b + lift));
-          }
-        }
-
-        out[offset] = r;
-        out[offset + 1] = g;
-        out[offset + 2] = b;
-        out[offset + 3] = alpha;
-      }
-    }
-
-    ctx.putImageData(frame, 0, 0);
+    paintAvatarFrame(
+      ctx,
+      processed,
+      gridSize,
+      1,
+      interactive ? hoverCellRef.current : null,
+    );
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
@@ -253,7 +239,7 @@ export default function PixelAvatar({
     const x = Math.floor(((event.clientX - rect.left) / rect.width) * gridSize);
     const y = Math.floor(((event.clientY - rect.top) / rect.height) * gridSize);
     const prev = hoverCellRef.current;
-    if (prev && prev.x === x && prev.y === y) {
+    if (prev?.x === x && prev.y === y) {
       return;
     }
     hoverCellRef.current = { x, y };
@@ -271,7 +257,6 @@ export default function PixelAvatar({
   return (
     <canvas
       ref={canvasRef}
-      role="img"
       aria-label={alt}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
