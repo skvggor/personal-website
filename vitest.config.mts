@@ -9,6 +9,11 @@ export default defineConfig({
       "@": fileURLToPath(new URL("./", import.meta.url)),
     },
   },
+  css: {
+    postcss: {
+      plugins: [],
+    },
+  },
   test: {
     environment: "node",
     globals: true,
@@ -43,8 +48,11 @@ export default defineConfig({
         "components/status/status.tsx",
         "components/location/location.tsx",
         "components/announcementBar/announcementBar.tsx",
+        "app/api/listening/route.ts",
         "app/robots.ts",
         "app/sitemap.ts",
+        "components/listening/**/*.tsx",
+        "lib/lastfm.ts",
         "proxy.ts",
       ],
       exclude: ["**/*.test.*", "**/*.d.ts"],

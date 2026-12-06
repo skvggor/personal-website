@@ -1,3 +1,5 @@
+import PixelText from "@/components/pixel/pixelText";
+
 export default function Loading() {
   return (
     <main
@@ -5,12 +7,13 @@ export default function Loading() {
       aria-busy="true"
       aria-label="Loading"
     >
-      <span
-        className="text-7xl font-bold text-poster-dark/15"
-        style={{ fontFamily: "var(--font-shippori)" }}
-      >
-        おまかせ
-      </span>
+      <PixelText
+        text="おまかせ"
+        pixelSize={4}
+        spacing={2}
+        className="text-poster-dark/15"
+        svgClassName="h-16 sm:h-20 w-auto"
+      />
     </main>
   );
 }

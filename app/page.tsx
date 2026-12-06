@@ -1,5 +1,7 @@
 "use client";
 
+import { PixelText as PharosPixelText } from "@skvggor/pharos";
+import "@skvggor/pharos/styles.css";
 import Link from "next/link";
 import PixelAmbientBackground from "@/components/pixel/pixelAmbientBackground";
 import PixelAvatar from "@/components/pixel/pixelAvatar";
@@ -52,11 +54,14 @@ export default function Home() {
           className="group inline-flex cursor-pointer items-center gap-2.5 px-2 py-1 opacity-65 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4"
           style={{ color: fgColor }}
         >
-          <PixelText
+          <PharosPixelText
             text={enterLabel}
-            pixelSize={2}
-            spacing={1}
-            decorative
+            pixelSize={1.5}
+            gap={0.25}
+            pixelShape="square"
+            renderOff={false}
+            color="currentColor"
+            aria-hidden="true"
           />
           <PixelText
             text="→"
