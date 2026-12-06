@@ -2,66 +2,81 @@ import ListeningCard from "@/components/listening/listeningCard";
 import ListeningLabel from "@/components/listening/listeningLabel";
 import Loading from "@/components/loading/loading";
 
-async function getData() {
+interface LastFmImage {
+  size: string;
+  "#text": string;
+}
+
+interface LastFmTrack {
+  name: string;
+  artist?: {
+    "#text"?: string;
+  };
+  image?: LastFmImage[];
+  "@attr"?: {
+    nowplaying?: string;
+  };
+}
+
+interface LastFmRecentTracksResponse {
+  recenttracks?: {
+    track?: LastFmTrack[];
+  };
+}
+
+async function getData(): Promise<LastFmRecentTracksResponse | undefined> {
+  const url =
+    process.env.APP_ENV === "development"
+      ? process.env.URL_LASTFM_API_DEV
+      : process.env.URL_LASTFM_API_PROD;
+
+  if (!url) {
+    return undefined;
+  }
+
   try {
-    const response = await fetch(
-      (process.env.APP_ENV === "development"
-        ? process.env.URL_LASTFM_API_DEV
-        : process.env.URL_LASTFM_API_PROD) as string,
-      {
-        cache: "no-store",
-      },
-    );
+    const response = await fetch(url, {
+      cache: "no-store",
+    });
 
     if (!response.ok) {
-      throw new Error("Failed to fetch data");
+      const body = await response.text().catch(() => "");
+      const statusLabel = [response.status, response.statusText]
+        .filter(Boolean)
+        .join(" ");
+      const details = body ? `: ${body}` : "";
+      throw new Error(`Failed to fetch data (${statusLabel})${details}`);
     }
 
-    return response.json();
+    return (await response.json()) as LastFmRecentTracksResponse;
   } catch (error) {
     console.error("components/listening", error);
+    return undefined;
   }
 }
 
 export default async function Listening() {
-  const currentTrack = await getData().then(
-    (data) => data?.recenttracks?.track[0],
-  );
+  const data = await getData();
+  const currentTrack = data?.recenttracks?.track?.[0];
 
-  const listeningContent = {
-    coverArt:
-      currentTrack?.image.reduce(
-        (
-          acc: string,
-          image: {
-            size: string;
-            "#text": string;
-          },
-        ) => {
-          let result = acc;
+  if (!currentTrack) {
+    return <Loading serviceName="last.fm" />;
+  }
 
-          if (image.size === "large") result = image["#text"];
+  const coverArt =
+    currentTrack.image?.find((image) => image.size === "large")?.["#text"] ||
+    "/default-cover-art.webp";
+  const artist = currentTrack.artist?.["#text"] ?? "";
+  const trackName = currentTrack.name ?? "";
+  const isPlaying = currentTrack["@attr"]?.nowplaying === "true";
 
-          return result;
-        },
-        "",
-      ) || "/default-cover-art.webp",
-    artist: currentTrack?.artist["#text"],
-    track: currentTrack?.name,
-    status: currentTrack?.["@attr"]?.nowplaying,
-  };
-
-  const isPlaying = !!listeningContent.status;
-
-  return currentTrack ? (
+  return (
     <ListeningCard
-      coverArt={listeningContent.coverArt}
+      coverArt={coverArt}
       label={<ListeningLabel isPlaying={isPlaying} />}
-      trackName={listeningContent.track}
-      artist={listeningContent.artist}
+      trackName={trackName}
+      artist={artist}
       isPlaying={isPlaying}
     />
-  ) : (
-    <Loading serviceName="last.fm" />
   );
 }
