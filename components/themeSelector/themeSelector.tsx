@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import PixelText from "@/components/pixel/pixelText";
 import { usePageTransition } from "@/lib/transition/context";
 
 interface Theme {
@@ -108,15 +109,20 @@ export default function ThemeSelector() {
               aria-label={`Theme: ${theme.label}`}
             >
               <span
-                className="text-[0.65rem] min-[2560px]:text-sm font-bold tracking-wider whitespace-nowrap overflow-hidden transition-all duration-300 ease-out"
+                className="flex items-center whitespace-nowrap overflow-hidden transition-all duration-300 ease-out"
                 style={{
-                  fontFamily: "var(--font-shippori)",
                   maxWidth: isExpanded ? sizes.label : "0",
                   opacity: isExpanded ? 1 : 0,
                   color: theme.swatch,
                 }}
               >
-                {theme.label}
+                <PixelText
+                  text={theme.label}
+                  pixelSize={1}
+                  spacing={1}
+                  decorative
+                  svgClassName="h-3.5 min-[2560px]:h-4 w-auto"
+                />
               </span>
               <span
                 className="block h-4 w-4 min-[2560px]:h-5 min-[2560px]:w-5 shrink-0 rounded-full transition-all duration-300"

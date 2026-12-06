@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
 
+import PixelText from "@/components/pixel/pixelText";
 import { usePageTransition } from "@/lib/transition/context";
 
 export default function PageTransition({
@@ -25,13 +26,17 @@ export default function PageTransition({
             transition={{ duration: 0.35, ease: "easeInOut" }}
           >
             <motion.span
-              className="text-poster-dark/15 text-7xl font-bold"
-              style={{ fontFamily: "var(--font-shippori)" }}
+              className="text-poster-dark/15"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: 0.1, duration: 0.3 }}
             >
-              おまかせ
+              <PixelText
+                text="おまかせ"
+                pixelSize={4}
+                spacing={2}
+                svgClassName="h-16 sm:h-20 w-auto"
+              />
             </motion.span>
           </motion.div>
         )}

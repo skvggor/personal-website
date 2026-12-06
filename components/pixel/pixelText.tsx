@@ -7,6 +7,7 @@ export interface PixelTextProps {
   readonly color?: string;
   readonly decorative?: boolean;
   readonly className?: string;
+  readonly svgClassName?: string;
 }
 
 export default function PixelText({
@@ -16,6 +17,7 @@ export default function PixelText({
   color = "currentColor",
   decorative = false,
   className = "",
+  svgClassName = "",
 }: PixelTextProps) {
   const bitmap = renderBitmapText(text, spacing);
   const width = Math.max(1, bitmap.width) * pixelSize;
@@ -29,7 +31,7 @@ export default function PixelText({
         viewBox={`0 0 ${Math.max(1, bitmap.width)} ${bitmap.height}`}
         shapeRendering="crispEdges"
         aria-hidden="true"
-        className="block shrink-0"
+        className={`block shrink-0 ${svgClassName}`.trim()}
       >
         {bitmap.pixels.map(([x, y]) => (
           <rect
