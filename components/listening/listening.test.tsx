@@ -4,11 +4,13 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Listening from "@/components/listening/listening";
 import { LanguageProvider } from "@/lib/i18n/context";
+import { clearLastFmCache } from "@/lib/lastfm";
 
 describe("Listening", () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
+    clearLastFmCache();
     process.env.APP_ENV = "production";
     process.env.URL_LASTFM_API_PROD =
       "https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&api_key=secret-key";
@@ -17,6 +19,7 @@ describe("Listening", () => {
   });
 
   afterEach(() => {
+    clearLastFmCache();
     cleanup();
     vi.restoreAllMocks();
     process.env = { ...originalEnv };
