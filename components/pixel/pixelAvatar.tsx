@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  computeDissolvePadding,
+  paintDissolveFrame,
+} from "@/lib/pixel/dissolve";
+import {
   applyPixelStyle,
   bayerThreshold4,
   type PixelFrameShape,
@@ -19,6 +23,9 @@ export interface PixelAvatarProps {
   readonly showBorder?: boolean;
   readonly interactive?: boolean;
   readonly animateReveal?: boolean;
+  readonly dissolving?: boolean;
+  readonly dissolveDurationMs?: number;
+  readonly onDissolveComplete?: () => void;
   readonly className?: string;
 }
 
@@ -28,6 +35,46 @@ interface HoverCell {
 }
 
 const REVEAL_DURATION_MS = 720;
+const DEFAULT_DISSOLVE_DURATION_MS = 650;
+
+function writeDissolveFrame(
+  ctx: CanvasRenderingContext2D,
+  processed: Uint8ClampedArray,
+  gridSize: number,
+  progress: number,
+  padding: number,
+): void {
+  const dissolved = paintDissolveFrame(processed, gridSize, progress, padding);
+  const frame = ctx.createImageData(dissolved.width, dissolved.height);
+  frame.data.set(dissolved.data);
+  ctx.putImageData(frame, 0, 0);
+}
+
+function applyDissolveCanvasLayout(
+  canvas: HTMLCanvasElement,
+  gridSize: number,
+  padding: number,
+): void {
+  const padPercent = (padding / gridSize) * 100;
+  const sizePercent = ((gridSize + padding * 2) / gridSize) * 100;
+  canvas.style.position = "absolute";
+  canvas.style.top = `-${padPercent}%`;
+  canvas.style.left = `-${padPercent}%`;
+  canvas.style.width = `${sizePercent}%`;
+  canvas.style.height = `${sizePercent}%`;
+  canvas.style.maxWidth = "none";
+  canvas.style.pointerEvents = "none";
+}
+
+function resetDissolveCanvasLayout(canvas: HTMLCanvasElement): void {
+  canvas.style.position = "";
+  canvas.style.top = "";
+  canvas.style.left = "";
+  canvas.style.width = "";
+  canvas.style.height = "";
+  canvas.style.maxWidth = "";
+  canvas.style.pointerEvents = "";
+}
 
 function drawSquareCover(
   ctx: CanvasRenderingContext2D,
@@ -122,12 +169,20 @@ export default function PixelAvatar({
   showBorder = true,
   interactive = true,
   animateReveal = true,
+  dissolving = false,
+  dissolveDurationMs = DEFAULT_DISSOLVE_DURATION_MS,
+  onDissolveComplete,
   className = "",
 }: PixelAvatarProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const processedRef = useRef<Uint8ClampedArray | null>(null);
   const hoverCellRef = useRef<HoverCell | null>(null);
+  const dissolvingRef = useRef(dissolving);
+  const onDissolveCompleteRef = useRef(onDissolveComplete);
   const [loadedImage, setLoadedImage] = useState<HTMLImageElement | null>(null);
+
+  dissolvingRef.current = dissolving;
+  onDissolveCompleteRef.current = onDissolveComplete;
 
   useEffect(() => {
     let active = true;
@@ -147,7 +202,7 @@ export default function PixelAvatar({
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !loadedImage) {
+    if (!canvas || !loadedImage || dissolvingRef.current) {
       return;
     }
 
@@ -212,7 +267,58 @@ export default function PixelAvatar({
     interactive,
   ]);
 
+  useEffect(() => {
+    if (!dissolving) {
+      return;
+    }
+
+    const canvas = canvasRef.current;
+    const processed = processedRef.current;
+    const ctx = canvas?.getContext("2d", { willReadFrequently: true });
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (!canvas || !ctx || !processed || prefersReducedMotion) {
+      if (canvas && ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      onDissolveCompleteRef.current?.();
+      return;
+    }
+
+    const padding = computeDissolvePadding(gridSize);
+    const paddedSize = gridSize + padding * 2;
+    canvas.width = paddedSize;
+    canvas.height = paddedSize;
+    hoverCellRef.current = null;
+    applyDissolveCanvasLayout(canvas, gridSize, padding);
+    writeDissolveFrame(ctx, processed, gridSize, 0, padding);
+
+    let rafId = 0;
+    const startTime = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startTime) / dissolveDurationMs);
+      writeDissolveFrame(ctx, processed, gridSize, progress, padding);
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      onDissolveCompleteRef.current?.();
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(rafId);
+      resetDissolveCanvasLayout(canvas);
+    };
+  }, [dissolving, dissolveDurationMs, gridSize]);
+
   const repaintInteractive = () => {
+    if (dissolvingRef.current) {
+      return;
+    }
     const canvas = canvasRef.current;
     const processed = processedRef.current;
     const ctx = canvas?.getContext("2d");
@@ -229,7 +335,7 @@ export default function PixelAvatar({
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!interactive) {
+    if (!interactive || dissolvingRef.current) {
       return;
     }
     const rect = event.currentTarget.getBoundingClientRect();
@@ -247,7 +353,7 @@ export default function PixelAvatar({
   };
 
   const handlePointerLeave = () => {
-    if (!interactive || !hoverCellRef.current) {
+    if (!interactive || dissolvingRef.current || !hoverCellRef.current) {
       return;
     }
     hoverCellRef.current = null;

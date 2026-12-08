@@ -171,6 +171,110 @@ describe("pixel canvas components", () => {
     expect(putImageData.mock.calls.length).toBe(callsBefore);
   });
 
+  it("animates pixel dissolve and notifies completion when motion is allowed", () => {
+    reducedMotion = false;
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    const cancelSpy = vi
+      .spyOn(window, "cancelAnimationFrame")
+      .mockImplementation(() => {});
+
+    const onDissolveComplete = vi.fn();
+    const theme = getPixelTheme("terracotta");
+    const { rerender, getByLabelText, unmount } = render(
+      <PixelAvatar
+        src="/profile.avif"
+        alt="Dissolve avatar"
+        gridSize={16}
+        styleMode="indexed"
+        shape="circle"
+        theme={theme}
+        animateReveal={false}
+        dissolving={false}
+        dissolveDurationMs={400}
+        onDissolveComplete={onDissolveComplete}
+      />,
+    );
+
+    const canvas = getByLabelText("Dissolve avatar") as HTMLCanvasElement;
+    expect(canvas.width).toBe(16);
+
+    putImageData.mockClear();
+    rerender(
+      <PixelAvatar
+        src="/profile.avif"
+        alt="Dissolve avatar"
+        gridSize={16}
+        styleMode="indexed"
+        shape="circle"
+        theme={theme}
+        animateReveal={false}
+        dissolving
+        dissolveDurationMs={400}
+        onDissolveComplete={onDissolveComplete}
+      />,
+    );
+
+    expect(canvas.width).toBeGreaterThan(16);
+    expect(canvas.style.position).toBe("absolute");
+    expect(putImageData).toHaveBeenCalledTimes(1);
+    expect(frames.length).toBe(1);
+
+    fireEvent.pointerMove(canvas, { clientX: 20, clientY: 20 });
+    expect(putImageData).toHaveBeenCalledTimes(1);
+
+    const start = performance.now();
+    frames[0](start + 150);
+    expect(onDissolveComplete).not.toHaveBeenCalled();
+    expect(frames.length).toBe(2);
+
+    frames[1](start + 600);
+    expect(onDissolveComplete).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(cancelSpy).toHaveBeenCalled();
+  });
+
+  it("completes dissolve immediately when reduced motion is enabled", () => {
+    reducedMotion = true;
+    const onDissolveComplete = vi.fn();
+    const theme = getPixelTheme("sumi");
+    const { rerender } = render(
+      <PixelAvatar
+        src="/profile.avif"
+        alt="Reduced motion dissolve"
+        gridSize={16}
+        styleMode="indexed"
+        shape="circle"
+        theme={theme}
+        animateReveal={false}
+        dissolving={false}
+        onDissolveComplete={onDissolveComplete}
+      />,
+    );
+
+    clearRect.mockClear();
+    rerender(
+      <PixelAvatar
+        src="/profile.avif"
+        alt="Reduced motion dissolve"
+        gridSize={16}
+        styleMode="indexed"
+        shape="circle"
+        theme={theme}
+        animateReveal={false}
+        dissolving
+        onDissolveComplete={onDissolveComplete}
+      />,
+    );
+
+    expect(clearRect).toHaveBeenCalled();
+    expect(onDissolveComplete).toHaveBeenCalledTimes(1);
+  });
+
   it("renders PixelAmbientBackground in static and animated modes with pointer and resize", () => {
     const theme = getPixelTheme("terracotta");
     const { container, unmount } = render(

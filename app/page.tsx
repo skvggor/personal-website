@@ -5,6 +5,7 @@ import "@skvggor/pharos/styles.css";
 import Link from "next/link";
 import PixelAmbientBackground from "@/components/pixel/pixelAmbientBackground";
 import PixelAvatar from "@/components/pixel/pixelAvatar";
+import PixelSpeechBubble from "@/components/pixel/pixelSpeechBubble";
 import PixelText from "@/components/pixel/pixelText";
 import { useActivePixelTheme } from "@/components/pixel/useActivePixelTheme";
 import { useTranslation } from "@/lib/i18n/context";
@@ -29,7 +30,36 @@ export default function Home() {
         pixelSize={6}
       />
 
-      <div className="relative z-10 flex flex-col items-center gap-7">
+      <div className="relative z-10 flex flex-col items-center gap-6">
+        <Link
+          href="/home"
+          aria-label={enterLabel}
+          className="group inline-flex cursor-pointer transition-transform duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-8"
+        >
+          <PixelSpeechBubble
+            theme={theme}
+            pixelUnit={3}
+            padding="6px 14px 4px"
+            className="gap-2.5"
+          >
+            <PharosPixelText
+              text={enterLabel}
+              pixelSize={1.5}
+              gap={0.25}
+              pixelShape="square"
+              renderOff={false}
+              color="currentColor"
+              aria-hidden="true"
+            />
+            <PixelText
+              text="→"
+              pixelSize={2}
+              decorative
+              className="transition-transform duration-100 group-hover:translate-x-1"
+            />
+          </PixelSpeechBubble>
+        </Link>
+
         <Link
           href="/home"
           aria-label={enterLabel}
@@ -46,29 +76,6 @@ export default function Home() {
               showBorder={false}
             />
           </div>
-        </Link>
-
-        <Link
-          href="/home"
-          aria-label={enterLabel}
-          className="group inline-flex cursor-pointer items-center gap-2.5 px-2 py-1 opacity-65 transition-opacity duration-150 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4"
-          style={{ color: fgColor }}
-        >
-          <PharosPixelText
-            text={enterLabel}
-            pixelSize={1.5}
-            gap={0.25}
-            pixelShape="square"
-            renderOff={false}
-            color="currentColor"
-            aria-hidden="true"
-          />
-          <PixelText
-            text="→"
-            pixelSize={2}
-            decorative
-            className="transition-transform duration-100 group-hover:translate-x-1"
-          />
         </Link>
       </div>
     </main>
