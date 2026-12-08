@@ -27,8 +27,8 @@ describe("Index page", () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it("renders the pixel portrait, ambient background, and discreet enter link", () => {
-    const { getByLabelText, getAllByRole } = render(
+  it("renders the pixel portrait, ambient background, and visible enter speech bubble", () => {
+    const { container, getByLabelText, getAllByRole } = render(
       <LanguageProvider>
         <Home />
       </LanguageProvider>,
@@ -40,6 +40,13 @@ describe("Index page", () => {
     for (const link of links) {
       expect(link.getAttribute("href")).toBe("/home");
     }
+
+    const enterBubbleLink = links[0];
+    expect(enterBubbleLink.querySelector(".pharos")).not.toBeNull();
+    expect(
+      enterBubbleLink.querySelector('svg[viewBox="0 0 7 4"]'),
+    ).not.toBeNull();
+    expect(container.querySelector('[role="tooltip"]')).toBeNull();
   });
 
   it("adapts foreground color for light themes like terracotta", () => {
