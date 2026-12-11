@@ -33,6 +33,9 @@ function isSameTrack(
     a.coverArt === b.coverArt &&
     a.artist === b.artist &&
     a.trackName === b.trackName &&
+    a.album === b.album &&
+    a.trackUrl === b.trackUrl &&
+    a.profileUrl === b.profileUrl &&
     a.isPlaying === b.isPlaying
   );
 }
@@ -129,6 +132,9 @@ export default function ListeningLive({
       label={<ListeningLabel isPlaying={track.isPlaying} />}
       trackName={track.trackName}
       artist={track.artist}
+      album={track.album}
+      trackUrl={track.trackUrl}
+      profileUrl={track.profileUrl}
       isPlaying={track.isPlaying}
     />
   );

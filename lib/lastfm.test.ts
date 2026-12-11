@@ -5,10 +5,13 @@ function createTrackResponse(name: string, nowplaying?: string) {
   return new Response(
     JSON.stringify({
       recenttracks: {
+        "@attr": { user: "skvggor" },
         track: [
           {
             name,
+            url: `https://www.last.fm/music/Nujabes/_/${encodeURIComponent(name)}`,
             artist: { "#text": "Nujabes" },
+            album: { "#text": "Modal Soul" },
             image: [
               { size: "small", "#text": "https://example.com/small.jpg" },
               { size: "large", "#text": "https://example.com/large.jpg" },
@@ -60,6 +63,9 @@ describe("getLatestTrack", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(first?.trackName).toBe("Feather");
+    expect(first?.album).toBe("Modal Soul");
+    expect(first?.trackUrl).toBe("https://www.last.fm/music/Nujabes/_/Feather");
+    expect(first?.profileUrl).toBe("https://www.last.fm/user/skvggor");
     expect(second?.trackName).toBe("Feather");
 
     const cached = await getLatestTrack();
