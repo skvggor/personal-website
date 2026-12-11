@@ -2,6 +2,9 @@ export interface ListeningTrack {
   readonly coverArt: string;
   readonly artist: string;
   readonly trackName: string;
+  readonly album?: string;
+  readonly trackUrl?: string;
+  readonly profileUrl?: string;
   readonly isPlaying: boolean;
 }
 
@@ -12,7 +15,11 @@ interface LastFmImage {
 
 interface LastFmTrack {
   name: string;
+  url?: string;
   artist?: {
+    "#text"?: string;
+  };
+  album?: {
     "#text"?: string;
   };
   image?: LastFmImage[];
@@ -24,6 +31,9 @@ interface LastFmTrack {
 interface LastFmRecentTracksResponse {
   recenttracks?: {
     track?: LastFmTrack[];
+    "@attr"?: {
+      user?: string;
+    };
   };
 }
 
@@ -58,11 +68,20 @@ function parseTrack(data: LastFmRecentTracksResponse): ListeningTrack | null {
   const coverArt =
     currentTrack.image?.find((image) => image.size === "large")?.["#text"] ||
     DEFAULT_COVER_ART;
+  const album = currentTrack.album?.["#text"]?.trim() || undefined;
+  const trackUrl = currentTrack.url?.trim() || undefined;
+  const username = data.recenttracks?.["@attr"]?.user?.trim();
+  const profileUrl = username
+    ? `https://www.last.fm/user/${encodeURIComponent(username)}`
+    : undefined;
 
   return {
     coverArt,
     artist: currentTrack.artist?.["#text"] ?? "",
     trackName: currentTrack.name ?? "",
+    ...(album ? { album } : {}),
+    ...(trackUrl ? { trackUrl } : {}),
+    ...(profileUrl ? { profileUrl } : {}),
     isPlaying: currentTrack["@attr"]?.nowplaying === "true",
   };
 }

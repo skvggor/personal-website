@@ -10,7 +10,9 @@
   },
   "listening": {
     "nowPlaying": "Ouvindo agora",
-    "lastPlayed": "Última reprodução"
+    "lastPlayed": "Última reprodução",
+    "trackDetails": "Detalhes da faixa {trackName} de {artist}",
+    "closeTrackDetails": "Fechar detalhes da faixa"
   },
   "loading": {
     "loading": "carregando",
