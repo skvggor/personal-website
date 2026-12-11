@@ -10,7 +10,9 @@
   },
   "listening": {
     "nowPlaying": "Listening now",
-    "lastPlayed": "Last played"
+    "lastPlayed": "Last played",
+    "trackDetails": "Track details for {trackName} by {artist}",
+    "closeTrackDetails": "Close track details"
   },
   "loading": {
     "loading": "loading",

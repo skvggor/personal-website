@@ -17,6 +17,7 @@ import {
 } from "motion/react";
 import Image from "next/image";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useTranslation } from "@/lib/i18n/context";
 
 interface ListeningCardProps {
   readonly coverArt: string;
@@ -642,6 +643,7 @@ function TrackDetailsPopover({
   artist,
   album,
   trackUrl,
+  closeLabel,
   shouldReduceMotion,
   onClose,
 }: {
@@ -650,6 +652,7 @@ function TrackDetailsPopover({
   readonly artist: string;
   readonly album?: string;
   readonly trackUrl?: string;
+  readonly closeLabel: string;
   readonly shouldReduceMotion: boolean;
   readonly onClose: () => void;
 }) {
@@ -754,7 +757,7 @@ function TrackDetailsPopover({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close track details"
+          aria-label={closeLabel}
           className="absolute top-2.5 right-2.5 flex h-6 w-6 cursor-pointer items-center justify-center rounded-none text-poster-dark/60 transition-colors hover:bg-poster-dark/10 hover:text-poster-dark"
         >
           <XIcon
@@ -804,11 +807,18 @@ export default function ListeningCard({
   profileUrl,
   isPlaying,
 }: ListeningCardProps) {
+  const { t } = useTranslation();
   const shouldReduceMotion = useReducedMotion() ?? false;
   const [isCoverHovered, setIsCoverHovered] = useState(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const coverButtonRef = useRef<HTMLButtonElement>(null);
   const trackKey = `${trackName}::${artist}::${coverArt}`;
+
+  const closeAndReturnFocus = () => {
+    setIsPopoverOpen(false);
+    coverButtonRef.current?.focus();
+  };
 
   useEffect(() => {
     if (!isPopoverOpen) return;
@@ -822,6 +832,7 @@ export default function ListeningCard({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsPopoverOpen(false);
+        coverButtonRef.current?.focus();
       }
     };
 
@@ -849,8 +860,9 @@ export default function ListeningCard({
             artist={artist}
             album={album}
             trackUrl={trackUrl}
+            closeLabel={t("listening.closeTrackDetails")}
             shouldReduceMotion={shouldReduceMotion}
-            onClose={() => setIsPopoverOpen(false)}
+            onClose={closeAndReturnFocus}
           />
         )}
       </AnimatePresence>
@@ -890,11 +902,12 @@ export default function ListeningCard({
         )}
 
         <motion.button
+          ref={coverButtonRef}
           type="button"
           onClick={() => setIsPopoverOpen((open) => !open)}
           aria-expanded={isPopoverOpen}
           aria-haspopup="dialog"
-          aria-label={`Track details for ${trackName} by ${artist}`}
+          aria-label={t("listening.trackDetails", { trackName, artist })}
           className="relative z-10 block h-[56px] w-[56px] cursor-pointer overflow-hidden rounded-none shadow-[2px_2px_6px_rgba(0,0,0,0.35)] ring-1 ring-inset ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poster-dark"
           animate={
             isInteractivePeek && !shouldReduceMotion

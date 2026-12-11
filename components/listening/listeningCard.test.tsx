@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { LanguageProvider } from "@/lib/i18n/context";
 
 const useReducedMotionMock = vi.fn(() => false);
 
@@ -15,15 +17,20 @@ vi.mock("motion/react", async (importOriginal) => {
 
 import ListeningCard from "@/components/listening/listeningCard";
 
+function renderWithLanguage(ui: ReactElement) {
+  return render(<LanguageProvider>{ui}</LanguageProvider>);
+}
+
 describe("ListeningCard", () => {
   afterEach(() => {
     cleanup();
+    localStorage.clear();
     useReducedMotionMock.mockReturnValue(false);
     vi.restoreAllMocks();
   });
 
   it("renders track details, spinning disc icon, vinyl, and profile link", () => {
-    const { container } = render(
+    const { container } = renderWithLanguage(
       <ListeningCard
         coverArt="https://example.com/feather.jpg"
         label="Listening now"
@@ -52,8 +59,8 @@ describe("ListeningCard", () => {
     ).toBe("Feather::Nujabes::https://example.com/feather.jpg");
   });
 
-  it("opens and closes the track details popover with album and quick links", () => {
-    render(
+  it("opens and closes the track details popover and returns focus on keyboard/button close", () => {
+    renderWithLanguage(
       <ListeningCard
         coverArt="https://example.com/feather.jpg"
         label="Listening now"
@@ -90,6 +97,7 @@ describe("ListeningCard", () => {
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(coverButton.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(coverButton);
 
     fireEvent.click(coverButton);
     expect(coverButton.getAttribute("aria-expanded")).toBe("true");
@@ -97,14 +105,38 @@ describe("ListeningCard", () => {
       screen.getByRole("button", { name: "Close track details" }),
     );
     expect(coverButton.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(coverButton);
 
     fireEvent.click(coverButton);
     fireEvent.pointerDown(document.body);
     expect(coverButton.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("uses Portuguese aria-labels when pt-BR locale is active", () => {
+    localStorage.setItem("language", "pt-BR");
+
+    renderWithLanguage(
+      <ListeningCard
+        coverArt="https://example.com/feather.jpg"
+        label="Ouvindo agora"
+        trackName="Feather"
+        artist="Nujabes"
+        isPlaying={true}
+      />,
+    );
+
+    const coverButton = screen.getByRole("button", {
+      name: "Detalhes da faixa Feather de Nujabes",
+    });
+    fireEvent.click(coverButton);
+
+    expect(
+      screen.getByRole("button", { name: "Fechar detalhes da faixa" }),
+    ).toBeTruthy();
+  });
+
   it("falls back to safe Last.fm artist URL when trackUrl is invalid or missing", () => {
-    render(
+    renderWithLanguage(
       <ListeningCard
         coverArt="https://example.com/feather.jpg"
         label="Last played"
@@ -131,7 +163,7 @@ describe("ListeningCard", () => {
   });
 
   it("updates the track key and displays the new track when props change", () => {
-    const { container, rerender } = render(
+    const { container, rerender } = renderWithLanguage(
       <ListeningCard
         coverArt="https://example.com/feather.jpg"
         label="Listening now"
@@ -142,13 +174,15 @@ describe("ListeningCard", () => {
     );
 
     rerender(
-      <ListeningCard
-        coverArt="https://example.com/aruarian.jpg"
-        label="Last played"
-        trackName="Aruarian Dance"
-        artist="Nujabes"
-        isPlaying={false}
-      />,
+      <LanguageProvider>
+        <ListeningCard
+          coverArt="https://example.com/aruarian.jpg"
+          label="Last played"
+          trackName="Aruarian Dance"
+          artist="Nujabes"
+          isPlaying={false}
+        />
+      </LanguageProvider>,
     );
 
     expect(screen.getByText("Last played")).toBeTruthy();
@@ -161,7 +195,7 @@ describe("ListeningCard", () => {
   it("respects reduced motion preferences", () => {
     useReducedMotionMock.mockReturnValue(true);
 
-    const { container } = render(
+    const { container } = renderWithLanguage(
       <ListeningCard
         coverArt="https://example.com/feather.jpg"
         label="Listening now"
