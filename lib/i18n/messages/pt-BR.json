@@ -12,7 +12,9 @@
     "nowPlaying": "Ouvindo agora",
     "lastPlayed": "Última reprodução",
     "trackDetails": "Detalhes da faixa {trackName} de {artist}",
-    "closeTrackDetails": "Fechar detalhes da faixa"
+    "closeTrackDetails": "Fechar detalhes da faixa",
+    "loadingTrack": "Carregando o que estou ouvindo",
+    "loadingCover": "Carregando capa do álbum"
   },
   "loading": {
     "loading": "carregando",

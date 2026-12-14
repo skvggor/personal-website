@@ -12,7 +12,9 @@
     "nowPlaying": "Listening now",
     "lastPlayed": "Last played",
     "trackDetails": "Track details for {trackName} by {artist}",
-    "closeTrackDetails": "Close track details"
+    "closeTrackDetails": "Close track details",
+    "loadingTrack": "Loading listening status",
+    "loadingCover": "Loading album cover"
   },
   "loading": {
     "loading": "loading",

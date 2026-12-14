@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/lib/i18n/context";
@@ -59,10 +65,11 @@ describe("ListeningCard", () => {
     ).toBe("Feather::Nujabes::https://example.com/feather.jpg");
   });
 
-  it("opens and closes the track details popover and returns focus on keyboard/button close", () => {
+  it("opens and closes the track details popover and returns focus on keyboard/button close", async () => {
     renderWithLanguage(
       <ListeningCard
         coverArt="https://example.com/feather.jpg"
+        coverArtLarge="https://example.com/feather-xl.jpg"
         label="Listening now"
         trackName="Feather"
         artist="Nujabes"
@@ -77,6 +84,11 @@ describe("ListeningCard", () => {
     });
     expect(coverButton.getAttribute("aria-expanded")).toBe("false");
 
+    await act(async () => {
+      fireEvent.load(screen.getByAltText("Cover art"));
+      await Promise.resolve();
+    });
+
     fireEvent.click(coverButton);
     expect(coverButton.getAttribute("aria-expanded")).toBe("true");
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -88,6 +100,9 @@ describe("ListeningCard", () => {
     expect(
       screen.getByRole("link", { name: "Spotify" }).getAttribute("href"),
     ).toContain("open.spotify.com/search/");
+    expect(
+      screen.getByRole("link", { name: "Tidal" }).getAttribute("href"),
+    ).toContain("listen.tidal.com/search?q=");
     expect(
       screen.getByRole("link", { name: "YouTube" }).getAttribute("href"),
     ).toContain("music.youtube.com/search?q=");
