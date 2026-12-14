@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import AnnouncementBar from "@/components/announcementBar/announcementBar";
 import Header from "@/components/header/header";
 import Listening from "@/components/listening/listening";
+import ListeningSkeleton from "@/components/listening/listeningSkeleton";
 import Mastodon from "@/components/mastodon/mastodon";
 import OmakaseSeal from "@/components/omakaseSeal/omakaseSeal";
 import PageTransition from "@/components/pageTransition/pageTransition";
@@ -52,7 +54,9 @@ export default async function Home() {
                   className="animate-fade-in-up"
                   style={{ animationDelay: "0.85s" }}
                 >
-                  <Listening />
+                  <Suspense fallback={<ListeningSkeleton />}>
+                    <Listening />
+                  </Suspense>
                 </div>
               </div>
               <Mastodon />

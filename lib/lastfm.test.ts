@@ -15,6 +15,10 @@ function createTrackResponse(name: string, nowplaying?: string) {
             image: [
               { size: "small", "#text": "https://example.com/small.jpg" },
               { size: "large", "#text": "https://example.com/large.jpg" },
+              {
+                size: "extralarge",
+                "#text": "https://example.com/extralarge.jpg",
+              },
             ],
             ...(nowplaying ? { "@attr": { nowplaying } } : {}),
           },
@@ -63,6 +67,8 @@ describe("getLatestTrack", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(first?.trackName).toBe("Feather");
+    expect(first?.coverArt).toBe("https://example.com/large.jpg");
+    expect(first?.coverArtLarge).toBe("https://example.com/extralarge.jpg");
     expect(first?.album).toBe("Modal Soul");
     expect(first?.trackUrl).toBe("https://www.last.fm/music/Nujabes/_/Feather");
     expect(first?.profileUrl).toBe("https://www.last.fm/user/skvggor");
@@ -77,6 +83,59 @@ describe("getLatestTrack", () => {
     const refreshed = await getLatestTrack();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(refreshed?.trackName).toBe("Luv(sic)");
+  });
+
+  it("falls back through available cover art sizes and default artwork", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            recenttracks: {
+              track: [
+                {
+                  name: "Counting Stars",
+                  artist: { "#text": "Nujabes" },
+                  image: [
+                    { size: "small", "#text": "https://example.com/small.jpg" },
+                    { size: "extralarge", "#text": "   " },
+                  ],
+                },
+              ],
+            },
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    const withSmallOnly = await getLatestTrack();
+    expect(withSmallOnly?.coverArt).toBe("https://example.com/small.jpg");
+    expect(withSmallOnly?.coverArtLarge).toBe("https://example.com/small.jpg");
+
+    clearLastFmCache();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            recenttracks: {
+              track: [
+                {
+                  name: "Mystline",
+                  artist: { "#text": "Nujabes" },
+                },
+              ],
+            },
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    const withoutImages = await getLatestTrack();
+    expect(withoutImages?.coverArt).toBe("/default-cover-art.webp");
+    expect(withoutImages?.coverArtLarge).toBe("/default-cover-art.webp");
   });
 
   it("returns null when no tracks are present", async () => {

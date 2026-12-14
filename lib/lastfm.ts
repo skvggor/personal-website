@@ -1,5 +1,6 @@
 export interface ListeningTrack {
   readonly coverArt: string;
+  readonly coverArtLarge?: string;
   readonly artist: string;
   readonly trackName: string;
   readonly album?: string;
@@ -58,6 +59,26 @@ function getLastFmUrl(): string | undefined {
     : process.env.URL_LASTFM_API_PROD;
 }
 
+function pickCoverArt(
+  images: LastFmImage[] | undefined,
+  preferredSizes: readonly string[],
+): string {
+  if (!images?.length) {
+    return DEFAULT_COVER_ART;
+  }
+
+  for (const size of preferredSizes) {
+    const match = images
+      .find((image) => image.size === size)
+      ?.["#text"]?.trim();
+    if (match) {
+      return match;
+    }
+  }
+
+  return DEFAULT_COVER_ART;
+}
+
 function parseTrack(data: LastFmRecentTracksResponse): ListeningTrack | null {
   const currentTrack = data.recenttracks?.track?.[0];
 
@@ -65,9 +86,18 @@ function parseTrack(data: LastFmRecentTracksResponse): ListeningTrack | null {
     return null;
   }
 
-  const coverArt =
-    currentTrack.image?.find((image) => image.size === "large")?.["#text"] ||
-    DEFAULT_COVER_ART;
+  const coverArt = pickCoverArt(currentTrack.image, [
+    "large",
+    "extralarge",
+    "medium",
+    "small",
+  ]);
+  const coverArtLarge = pickCoverArt(currentTrack.image, [
+    "extralarge",
+    "large",
+    "medium",
+    "small",
+  ]);
   const album = currentTrack.album?.["#text"]?.trim() || undefined;
   const trackUrl = currentTrack.url?.trim() || undefined;
   const username = data.recenttracks?.["@attr"]?.user?.trim();
@@ -77,6 +107,7 @@ function parseTrack(data: LastFmRecentTracksResponse): ListeningTrack | null {
 
   return {
     coverArt,
+    coverArtLarge,
     artist: currentTrack.artist?.["#text"] ?? "",
     trackName: currentTrack.name ?? "",
     ...(album ? { album } : {}),

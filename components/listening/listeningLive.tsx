@@ -31,6 +31,7 @@ function isSameTrack(
 
   return (
     a.coverArt === b.coverArt &&
+    a.coverArtLarge === b.coverArtLarge &&
     a.artist === b.artist &&
     a.trackName === b.trackName &&
     a.album === b.album &&
@@ -129,6 +130,7 @@ export default function ListeningLive({
   return (
     <ListeningCard
       coverArt={track.coverArt}
+      coverArtLarge={track.coverArtLarge}
       label={<ListeningLabel isPlaying={track.isPlaying} />}
       trackName={track.trackName}
       artist={track.artist}

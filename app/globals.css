@@ -199,6 +199,15 @@ body {
   }
 }
 
+@keyframes cover-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .animate-breathe {
     animation: breathe 8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
@@ -212,5 +221,10 @@ body {
 
   .animate-cue-breathe {
     animation: cue-breathe 3.6s ease-in-out infinite;
+  }
+
+  .animate-cover-shimmer {
+    animation: cover-shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    will-change: transform;
   }
 }
