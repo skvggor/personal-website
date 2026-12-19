@@ -1,5 +1,3 @@
-import { hasJapaneseGlyphs, renderJapaneseBitmapText } from "./japaneseFont";
-
 export interface PixelBitmap {
   readonly width: number;
   readonly height: number;
@@ -73,10 +71,6 @@ function normalizeChar(char: string): string {
 }
 
 export function renderBitmapText(text: string, spacing = 1): PixelBitmap {
-  if (hasJapaneseGlyphs(text)) {
-    return renderJapaneseBitmapText(text, spacing);
-  }
-
   const chars = Array.from(text);
   if (chars.length === 0) {
     return { width: 0, height: GLYPH_HEIGHT, pixels: [] };

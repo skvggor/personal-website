@@ -49,7 +49,7 @@ export function luminance(color: RgbColor): number {
 export const PIXEL_THEMES: readonly PixelThemeConfig[] = [
   {
     id: "sumi",
-    label: "墨",
+    label: "Sumi",
     name: "Sumi",
     swatch: "#1c1a17",
     bg: [22, 20, 17],

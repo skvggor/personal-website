@@ -10,7 +10,7 @@ interface TextScrambleProps {
   readonly className?: string;
 }
 
-const CHARS = "アイウエオカキクケコサシスセソ0123456789ABCDEF";
+const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%&*+";
 const SCRAMBLE_SEED = 0x85ebca6b;
 
 export default function TextScramble({
