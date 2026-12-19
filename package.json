@@ -19,30 +19,33 @@
     "update-screenshot": "docker build -f scripts/Dockerfile.screenshot -t personal-website-screenshot . && docker run --rm -e SITE_DOMAIN=\"${SITE_DOMAIN:-skvggor}\" --env-file .env -v \"$(pwd)/public:/app/public\" personal-website-screenshot"
   },
   "dependencies": {
-    "@phosphor-icons/react": "^2.1.10",
-    "@skvggor/pharos": "^1.1.0",
-    "motion": "^13.5.1",
-    "next": "^16.5.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@phosphor-icons/react": "2.1.10",
+    "@skvggor/pharos": "1.1.0",
+    "motion": "15.0.3",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
-    "@sonar/scan": "^5.1.0",
-    "@tailwindcss/postcss": "^4",
-    "@testing-library/react": "^16.3.2",
-    "@types/node": "^26.2.0",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@vitejs/plugin-react": "^6.0.5",
-    "@vitest/coverage-v8": "^5.1.2",
-    "jsdom": "^30.0.1",
-    "puppeteer": "^25.5.0",
-    "tailwindcss": "^4",
-    "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "@biomejs/biome": "2.6.11",
+    "@sonar/scan": "5.1.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "jsdom": "31.3.0",
+    "puppeteer": "26.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "node-forge": "1.4.5"
   },
   "allowScripts": {
-    "puppeteer@25.19.0": true
+    "puppeteer@26.3.0": true
   }
 }
