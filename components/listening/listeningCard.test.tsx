@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -35,7 +36,7 @@ describe("ListeningCard", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders track details, spinning disc icon, vinyl, and profile link", () => {
+  it("renders track details, spinning disc icon, vinyl, and profile link", async () => {
     const { container } = renderWithLanguage(
       <ListeningCard
         coverArt="https://example.com/feather.jpg"
@@ -63,6 +64,27 @@ describe("ListeningCard", () => {
     expect(
       container.querySelector(".listening")?.getAttribute("data-track-key"),
     ).toBe("Feather::Nujabes::https://example.com/feather.jpg");
+    expect(screen.queryByTestId("expand-chevron")).toBeNull();
+
+    const player = container.querySelector(".listening") as HTMLElement;
+    fireEvent.pointerEnter(player);
+    expect(screen.getByTestId("expand-chevron")).toBeTruthy();
+
+    fireEvent.pointerLeave(player);
+    await waitFor(() => {
+      expect(screen.queryByTestId("expand-chevron")).toBeNull();
+    });
+
+    const coverButton = screen.getByRole("button", {
+      name: "Track details for Feather by Nujabes",
+    });
+    fireEvent.focus(coverButton);
+    expect(screen.getByTestId("expand-chevron")).toBeTruthy();
+
+    fireEvent.blur(coverButton);
+    await waitFor(() => {
+      expect(screen.queryByTestId("expand-chevron")).toBeNull();
+    });
   });
 
   it("opens and closes the track details popover and returns focus on keyboard/button close", async () => {
@@ -104,11 +126,9 @@ describe("ListeningCard", () => {
       screen.getByRole("link", { name: "Tidal" }).getAttribute("href"),
     ).toContain("listen.tidal.com/search?q=");
     expect(
-      screen.getByRole("link", { name: "YouTube" }).getAttribute("href"),
+      screen.getByRole("link", { name: "YouTube Music" }).getAttribute("href"),
     ).toContain("music.youtube.com/search?q=");
-    expect(
-      screen.getByRole("link", { name: "Bandcamp" }).getAttribute("href"),
-    ).toContain("bandcamp.com/search?q=");
+    expect(screen.queryByRole("link", { name: "Bandcamp" })).toBeNull();
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(coverButton.getAttribute("aria-expanded")).toBe("false");
@@ -116,10 +136,14 @@ describe("ListeningCard", () => {
 
     fireEvent.click(coverButton);
     expect(coverButton.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.pointerEnter(
+      screen.getByRole("dialog").closest(".listening") as HTMLElement,
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Close track details" }),
     );
     expect(coverButton.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("expand-chevron")).toBeNull();
     expect(document.activeElement).toBe(coverButton);
 
     fireEvent.click(coverButton);

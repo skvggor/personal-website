@@ -25,6 +25,7 @@ npm run lint
 npm run type-check
 npm test
 npm run build
+npm run sonar
 ```
 
 Maintain at least 80% coverage. Use the `jsdom` Vitest environment for DOM tests.
