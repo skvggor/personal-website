@@ -847,7 +847,7 @@ function TrackDetailsPopover({
     <motion.div
       role="dialog"
       aria-label={`${trackName} — ${artist}`}
-      className="absolute bottom-full left-0 z-40 mb-3 w-[min(308px,calc(100vw-3rem))] transform-gpu overflow-hidden rounded-none bg-poster-bg shadow-[0_10px_24px_rgba(0,0,0,0.28)]"
+      className="absolute bottom-full left-0 z-40 mb-3 w-[min(308px,calc(100vw-3rem))] transform-gpu overflow-hidden rounded-none bg-poster-bg-light shadow-[0_16px_38px_rgba(0,0,0,0.38)] ring-1 ring-poster-dark/20"
       variants={shouldReduceMotion ? reducedPopoverVariants : popoverVariants}
       initial="initial"
       animate="animate"

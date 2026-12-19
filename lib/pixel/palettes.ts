@@ -1,12 +1,7 @@
 export type RgbColor = readonly [number, number, number];
 
 export type PixelThemeId =
-  | "terracotta"
-  | "sumi"
-  | "matcha"
-  | "washi"
-  | "ai"
-  | "sakura";
+  "terracotta" | "sumi" | "matcha" | "washi" | "ai" | "sakura";
 
 export interface PixelThemeConfig {
   readonly id: PixelThemeId;
