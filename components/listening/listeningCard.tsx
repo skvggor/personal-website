@@ -16,6 +16,13 @@ import {
 } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import CoverArtImage from "@/components/listening/coverArtImage";
+import {
+  extractDominantColorFromPixels,
+  getContrastingInk,
+  getVinylLabelSpec,
+  invertRgbColor,
+  resolveSameOriginImageUrl,
+} from "@/lib/dominantColor";
 import { useTranslation } from "@/lib/i18n/context";
 
 interface ListeningCardProps {
@@ -291,119 +298,171 @@ function getSafeExternalUrl(url?: string): string | undefined {
   }
 }
 
+const dominantColorCache = new Map<string, string>();
+const SAMPLE_SIZE = 24;
+
+function useDominantColor(src: string): string | null {
+  const [result, setResult] = useState<{
+    readonly src: string;
+    readonly color: string | null;
+  }>(() => ({
+    src,
+    color: dominantColorCache.get(src) ?? null,
+  }));
+
+  useEffect(() => {
+    if (!src) return;
+    const cached = dominantColorCache.get(src);
+    if (cached) {
+      setResult({ src, color: cached });
+      return;
+    }
+
+    const imageUrl = resolveSameOriginImageUrl(src);
+    if (!imageUrl) return;
+
+    let cancelled = false;
+    const image = new Image();
+
+    image.onload = () => {
+      if (cancelled) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = SAMPLE_SIZE;
+        canvas.height = SAMPLE_SIZE;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.drawImage(image, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+        const { data } = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+        const extracted = extractDominantColorFromPixels(data);
+        if (extracted) {
+          dominantColorCache.set(src, extracted);
+        }
+        setResult({ src, color: extracted });
+      } catch {
+        setResult({ src, color: null });
+      }
+    };
+
+    image.onerror = () => {
+      if (!cancelled) {
+        setResult({ src, color: null });
+      }
+    };
+
+    image.src = imageUrl;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return result.src === src ? result.color : null;
+}
+
 function VinylLabelArtwork({
   coverArt,
   trackKey,
+  artist,
+  album,
+  trackName,
 }: {
   readonly coverArt: string;
   readonly trackKey: string;
+  readonly artist: string;
+  readonly album?: string;
+  readonly trackName: string;
 }) {
+  const dominantColor = useDominantColor(coverArt);
   const hash = hashString(trackKey);
-  const patternIndex = hash % 4;
   const accentHue = hash % 360;
-  const accentColor = `hsl(${accentHue} 55% 62%)`;
-  const rotation = (hash % 12) * 30;
+  const labelColor = dominantColor
+    ? invertRgbColor(dominantColor)
+    : `hsl(${accentHue} 55% 62%)`;
+  const inkColor = getContrastingInk(labelColor);
+  const spec = getVinylLabelSpec(artist, album, trackName);
 
   return (
-    <span className="absolute left-1/2 top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border border-white/25 bg-[#1a1816] shadow-inner">
-      <CoverArtImage
-        src={coverArt}
-        alt=""
-        width={24}
-        height={24}
-        loading="eager"
-        showVinylIcon={false}
-        className="h-full w-full"
-        imageClassName="scale-125 opacity-80 contrast-110 saturate-125"
-      />
+    <span
+      data-testid="vinyl-label"
+      className="absolute left-1/2 top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full shadow-inner transition-colors duration-300"
+      style={{ backgroundColor: labelColor }}
+    >
       <svg
-        viewBox="0 0 24 24"
+        viewBox="0 0 100 100"
         aria-hidden="true"
-        className="absolute inset-0 z-10 h-full w-full"
-        style={{ transform: `rotate(${rotation}deg)` }}
+        className="absolute inset-0 h-full w-full"
       >
-        <circle
-          cx="12"
-          cy="12"
-          r="10.5"
-          fill="none"
-          stroke="rgba(255,255,255,0.35)"
-          strokeWidth="0.6"
-        />
-        {patternIndex === 0 && (
-          <>
-            <path
-              d="M12 1 A11 11 0 0 1 23 12 L12 12 Z"
-              fill={accentColor}
-              fillOpacity="0.45"
-            />
-            <line
-              x1="2"
-              y1="12"
-              x2="22"
-              y2="12"
-              stroke="rgba(255,255,255,0.5)"
-              strokeWidth="0.7"
-            />
-          </>
+        {spec.layout === "band" && (
+          <rect
+            x="0"
+            y="41"
+            width="100"
+            height="18"
+            fill={inkColor}
+            fillOpacity="0.18"
+          />
         )}
-        {patternIndex === 1 && (
-          <>
-            <rect
-              x="1"
-              y="9.5"
-              width="22"
-              height="5"
-              fill={accentColor}
-              fillOpacity="0.48"
-            />
-            <circle
-              cx="12"
-              cy="12"
-              r="7.2"
-              fill="none"
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth="0.6"
-              strokeDasharray="2 1.5"
-            />
-          </>
+        {spec.layout === "split" && (
+          <rect
+            x="0"
+            y="0"
+            width="100"
+            height="48"
+            fill={inkColor}
+            fillOpacity="0.16"
+          />
         )}
-        {patternIndex === 2 && (
-          <>
-            <path
-              d="M3 16 Q12 8 21 16"
-              fill="none"
-              stroke={accentColor}
-              strokeWidth="2.2"
-              strokeOpacity="0.7"
-            />
-            <circle
-              cx="12"
-              cy="6.2"
-              r="1.4"
-              fill="rgba(255,255,255,0.75)"
-            />
-          </>
-        )}
-        {patternIndex === 3 && (
-          <>
-            <polygon
-              points="12,2.5 14.2,9.8 21.5,12 14.2,14.2 12,21.5 9.8,14.2 2.5,12 9.8,9.8"
-              fill={accentColor}
-              fillOpacity="0.45"
-            />
-            <circle
-              cx="12"
-              cy="12"
-              r="8.2"
-              fill="none"
-              stroke="rgba(255,255,255,0.4)"
-              strokeWidth="0.5"
-            />
-          </>
-        )}
+        <text
+          x="50"
+          y="29"
+          textAnchor="middle"
+          fill={inkColor}
+          fontSize="11"
+          fontWeight="700"
+          letterSpacing="1.4"
+          fontFamily="var(--font-dm-mono), monospace"
+        >
+          {spec.topText}
+        </text>
+        <text
+          x="21"
+          y="53"
+          textAnchor="middle"
+          fill={inkColor}
+          fontSize="10"
+          fontWeight="700"
+          fontFamily="var(--font-dm-mono), monospace"
+        >
+          {spec.sideLabel}
+        </text>
+        <text
+          x="78"
+          y="53"
+          textAnchor="middle"
+          fill={inkColor}
+          fontSize="9"
+          fontWeight="600"
+          fontFamily="var(--font-dm-mono), monospace"
+        >
+          {spec.bottomText}
+        </text>
+        <text
+          x="50"
+          y="78"
+          textAnchor="middle"
+          fill={inkColor}
+          fillOpacity="0.88"
+          fontSize="9.5"
+          fontWeight="600"
+          letterSpacing="0.8"
+          fontFamily="var(--font-dm-mono), monospace"
+        >
+          {spec.catalogCode}
+        </text>
       </svg>
-      <span className="absolute left-1/2 top-1/2 z-20 h-[4.5px] w-[4.5px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25 bg-[#09090b]" />
+      <span className="absolute left-1/2 top-1/2 z-20 h-[4.5px] w-[4.5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#09090b]" />
     </span>
   );
 }
@@ -500,12 +559,18 @@ function VinylSleevePeek({
   isInteractivePeek,
   coverArt,
   trackKey,
+  artist,
+  album,
+  trackName,
   shouldReduceMotion,
 }: {
   readonly isPlaying: boolean;
   readonly isInteractivePeek: boolean;
   readonly coverArt: string;
   readonly trackKey: string;
+  readonly artist: string;
+  readonly album?: string;
+  readonly trackName: string;
   readonly shouldReduceMotion: boolean;
 }) {
   const vinyl = getVinylDiscMotion(
@@ -524,7 +589,7 @@ function VinylSleevePeek({
           key={trackKey}
           aria-hidden="true"
           data-testid="vinyl-disc"
-          className="pointer-events-none absolute top-[1px] left-[2px] z-0 h-[54px] w-[54px] rounded-full"
+          className="pointer-events-none absolute top-[1px] left-[2px] z-0 h-[54px] w-[54px] transform-gpu rounded-full"
           initial={vinyl.initial}
           animate={vinyl.animate}
           exit={vinyl.exit}
@@ -547,6 +612,9 @@ function VinylSleevePeek({
               <VinylLabelArtwork
                 coverArt={coverArt}
                 trackKey={trackKey}
+                artist={artist}
+                album={album}
+                trackName={trackName}
               />
             </div>
 
@@ -779,7 +847,7 @@ function TrackDetailsPopover({
     <motion.div
       role="dialog"
       aria-label={`${trackName} — ${artist}`}
-      className="absolute bottom-full left-0 z-40 mb-3 w-[min(308px,calc(100vw-3rem))] overflow-hidden rounded-none bg-poster-bg shadow-[0_16px_40px_rgba(0,0,0,0.32)]"
+      className="absolute bottom-full left-0 z-40 mb-3 w-[min(308px,calc(100vw-3rem))] transform-gpu overflow-hidden rounded-none bg-poster-bg shadow-[0_10px_24px_rgba(0,0,0,0.28)]"
       variants={shouldReduceMotion ? reducedPopoverVariants : popoverVariants}
       initial="initial"
       animate="animate"
@@ -988,6 +1056,9 @@ export default function ListeningCard({
           isInteractivePeek={isInteractivePeek}
           coverArt={coverArt}
           trackKey={trackKey}
+          artist={artist}
+          album={album}
+          trackName={trackName}
           shouldReduceMotion={shouldReduceMotion}
         />
 
@@ -1019,7 +1090,7 @@ export default function ListeningCard({
           aria-expanded={isPopoverOpen}
           aria-haspopup="dialog"
           aria-label={t("listening.trackDetails", { trackName, artist })}
-          className="relative z-10 block h-[56px] w-[56px] cursor-pointer overflow-hidden rounded-none shadow-[2px_2px_6px_rgba(0,0,0,0.35)] ring-1 ring-inset ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poster-dark"
+          className="relative z-10 block h-[56px] w-[56px] transform-gpu cursor-pointer overflow-hidden rounded-none shadow-[3px_0_6px_-2px_rgba(0,0,0,0.65)] ring-1 ring-inset ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poster-dark"
           animate={
             isInteractivePeek && !shouldReduceMotion
               ? { scale: 1.05, rotate: -2, y: -1 }
@@ -1061,7 +1132,7 @@ export default function ListeningCard({
               <motion.span
                 aria-hidden="true"
                 data-testid="expand-chevron"
-                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/35 text-poster-cream drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]"
+                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center text-white mix-blend-difference"
                 variants={
                   shouldReduceMotion
                     ? reducedChevronHintVariants
