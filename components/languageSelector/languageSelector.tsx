@@ -15,7 +15,7 @@ export default function LanguageSelector() {
 
   const handleChange = (newLocale: Locale) => {
     if (newLocale === locale) return;
-    triggerTransition(() => setLocale(newLocale));
+    triggerTransition(() => setLocale(newLocale), { variant: "language" });
   };
 
   return (

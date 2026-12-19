@@ -12,6 +12,10 @@ import LanguageSelector from "@/components/languageSelector/languageSelector";
 import { LanguageProvider } from "@/lib/i18n/context";
 import { TransitionProvider } from "@/lib/transition/context";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/home",
+}));
+
 function renderSelector() {
   return render(
     <TransitionProvider>
@@ -45,7 +49,7 @@ describe("LanguageSelector", () => {
 
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "PT" }));
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(360);
     });
 
     expect(localStorage.getItem("language")).toBe("pt-BR");
@@ -58,7 +62,7 @@ describe("LanguageSelector", () => {
 
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "EN" }));
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(360);
     });
 
     expect(localStorage.getItem("language")).toBeNull();

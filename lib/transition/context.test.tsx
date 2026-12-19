@@ -7,7 +7,13 @@ import {
   usePageTransition,
 } from "@/lib/transition/context";
 
-function PhaseProbe() {
+let mockPathname = "/home";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => mockPathname,
+}));
+
+function PhaseProbe({ variant }: { readonly variant?: "language" | "route" }) {
   const { phase, triggerTransition } = usePageTransition();
 
   return (
@@ -15,7 +21,9 @@ function PhaseProbe() {
       <span data-testid="phase">{phase}</span>
       <button
         type="button"
-        onClick={() => triggerTransition(() => screen.getByTestId("phase"))}
+        onClick={() =>
+          triggerTransition(() => screen.getByTestId("phase"), { variant })
+        }
       >
         transicionar
       </button>
@@ -27,6 +35,7 @@ describe("TransitionProvider", () => {
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
+    mockPathname = "/home";
   });
 
   it("starts idle", () => {
@@ -39,12 +48,12 @@ describe("TransitionProvider", () => {
     expect(screen.getByTestId("phase").textContent).toBe("idle");
   });
 
-  it("runs the phases in order", () => {
+  it("runs the language transition phases in order", () => {
     vi.useFakeTimers();
 
     render(
       <TransitionProvider>
-        <PhaseProbe />
+        <PhaseProbe variant="language" />
       </TransitionProvider>,
     );
 
@@ -54,17 +63,17 @@ describe("TransitionProvider", () => {
     expect(screen.getByTestId("phase").textContent).toBe("fadeOut");
 
     act(() => {
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(360);
     });
     expect(screen.getByTestId("phase").textContent).toBe("loader");
 
     act(() => {
-      vi.advanceTimersByTime(800);
+      vi.advanceTimersByTime(180);
     });
     expect(screen.getByTestId("phase").textContent).toBe("fadeIn");
 
     act(() => {
-      vi.advanceTimersByTime(500);
+      vi.advanceTimersByTime(400);
     });
     expect(screen.getByTestId("phase").textContent).toBe("idle");
   });
@@ -82,14 +91,14 @@ describe("TransitionProvider", () => {
 
     render(
       <TransitionProvider>
-        <PhaseProbe />
+        <PhaseProbe variant="route" />
       </TransitionProvider>,
     );
 
     act(() => {
       screen.getByRole("button").click();
       screen.getByRole("button").click();
-      vi.advanceTimersByTime(400);
+      vi.advanceTimersByTime(640);
     });
 
     expect(screen.getByTestId("phase").textContent).toBe("loader");

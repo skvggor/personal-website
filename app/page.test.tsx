@@ -3,7 +3,16 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/lib/i18n/context";
+import { TransitionProvider } from "@/lib/transition/context";
 import Home from "./page";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+  useRouter: () => ({
+    push: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+}));
 
 describe("Index page", () => {
   beforeEach(() => {
@@ -28,9 +37,11 @@ describe("Index page", () => {
 
   it("renders the pixel portrait, ambient background, and visible enter speech bubble", () => {
     const { container, getByLabelText, getAllByRole } = render(
-      <LanguageProvider>
-        <Home />
-      </LanguageProvider>,
+      <TransitionProvider>
+        <LanguageProvider>
+          <Home />
+        </LanguageProvider>
+      </TransitionProvider>,
     );
 
     expect(getByLabelText("Marcos Lima")).toBeTruthy();
@@ -50,9 +61,11 @@ describe("Index page", () => {
 
   it("uses the sumi dark theme background", () => {
     const { container } = render(
-      <LanguageProvider>
-        <Home />
-      </LanguageProvider>,
+      <TransitionProvider>
+        <LanguageProvider>
+          <Home />
+        </LanguageProvider>
+      </TransitionProvider>,
     );
 
     const main = container.querySelector("main");

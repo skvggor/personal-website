@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/lib/i18n/context";
+import { TransitionProvider } from "@/lib/transition/context";
 import Avatar from "./avatar";
 
 const pushMock = vi.fn();
 const prefetchMock = vi.fn();
 
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/home",
   useRouter: () => ({
     push: pushMock,
     prefetch: prefetchMock,
@@ -17,9 +19,11 @@ vi.mock("next/navigation", () => ({
 
 function renderAvatar() {
   return render(
-    <LanguageProvider>
-      <Avatar />
-    </LanguageProvider>,
+    <TransitionProvider>
+      <LanguageProvider>
+        <Avatar />
+      </LanguageProvider>
+    </TransitionProvider>,
   );
 }
 
@@ -76,7 +80,8 @@ describe("Avatar", () => {
     expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("dissolves the avatar and navigates to the index on click", () => {
+  it("hides the tooltip and triggers the route transition on click", () => {
+    vi.useFakeTimers();
     const { container, getByRole } = renderAvatar();
     const button = getByRole("button") as HTMLButtonElement;
     const tooltip = container.querySelector('[role="tooltip"]');
@@ -84,10 +89,15 @@ describe("Avatar", () => {
     fireEvent.pointerEnter(button);
     expect(tooltip?.getAttribute("aria-hidden")).toBe("false");
 
-    fireEvent.click(button);
-
-    expect(button.disabled).toBe(true);
+    act(() => {
+      fireEvent.click(button);
+    });
     expect(tooltip?.getAttribute("aria-hidden")).toBe("true");
+
+    act(() => {
+      vi.advanceTimersByTime(640);
+    });
     expect(pushMock).toHaveBeenCalledWith("/");
+    vi.useRealTimers();
   });
 });
