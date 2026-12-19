@@ -4,12 +4,10 @@ import Header from "@/components/header/header";
 import Listening from "@/components/listening/listening";
 import ListeningSkeleton from "@/components/listening/listeningSkeleton";
 import Mastodon from "@/components/mastodon/mastodon";
-import OmakaseSeal from "@/components/omakaseSeal/omakaseSeal";
 import PageTransition from "@/components/pageTransition/pageTransition";
 import SashikoBackground from "@/components/sashikoBackground/sashikoBackground";
 import SeigaihaBand from "@/components/seigaihaBand/seigaihaBand";
 import Strava from "@/components/strava/strava";
-import ThemeSelector from "@/components/themeSelector/themeSelector";
 import { getAnnouncementBarConfig } from "@/lib/announcement";
 
 export const dynamic = "force-dynamic";
@@ -21,10 +19,8 @@ export default async function Home() {
     <>
       <SashikoBackground />
       <SeigaihaBand />
-      <OmakaseSeal />
 
       <PageTransition>
-        <ThemeSelector />
         <div className="relative z-10 flex h-dvh flex-col justify-between">
           <div className="relative flex-1 min-h-0">
             <main className="h-full overflow-y-auto px-8 pt-12 pb-20 min-[1440px]:px-[8vw] min-[1440px]:pt-[8vh] min-[2560px]:px-[6vw] min-[2560px]:pt-[6vh] max-w-[550px] min-[1440px]:max-w-[700px] min-[2560px]:max-w-[35vw]">

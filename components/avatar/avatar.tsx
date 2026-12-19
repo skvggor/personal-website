@@ -10,7 +10,7 @@ import { useTranslation } from "@/lib/i18n/context";
 export default function Avatar() {
   const router = useRouter();
   const { t } = useTranslation();
-  const theme = useActivePixelTheme("terracotta");
+  const theme = useActivePixelTheme("sumi");
   const tooltipId = useId();
   const [isTooltipVisible, setIsTooltipVisible] = useState(false);
   const [isDissolving, setIsDissolving] = useState(false);

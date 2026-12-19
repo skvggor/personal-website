@@ -12,7 +12,7 @@ describe("PixelTooltip", () => {
   });
 
   it("renders a pixelated tooltip bubble with crisp pixel text and pointer tail when visible", () => {
-    const theme = getPixelTheme("terracotta");
+    const theme = getPixelTheme("sumi");
     const { container, getByRole, getByText } = render(
       <PixelTooltip
         id="avatar-tooltip"
@@ -52,7 +52,7 @@ describe("PixelTooltip", () => {
   });
 
   it("supports upward tail direction and custom pixelUnit on PixelSpeechBubble", () => {
-    const theme = getPixelTheme("ai");
+    const theme = getPixelTheme("sumi");
     const { container, getByText } = render(
       <PixelSpeechBubble
         theme={theme}

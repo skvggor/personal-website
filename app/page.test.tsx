@@ -24,7 +24,6 @@ describe("Index page", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    delete document.documentElement.dataset.theme;
   });
 
   it("renders the pixel portrait, ambient background, and visible enter speech bubble", () => {
@@ -49,8 +48,7 @@ describe("Index page", () => {
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
   });
 
-  it("adapts foreground color for light themes like terracotta", () => {
-    document.documentElement.dataset.theme = "terracotta";
+  it("uses the sumi dark theme background", () => {
     const { container } = render(
       <LanguageProvider>
         <Home />
@@ -58,6 +56,6 @@ describe("Index page", () => {
     );
 
     const main = container.querySelector("main");
-    expect(main?.style.backgroundColor).toBe("rgb(216, 152, 104)");
+    expect(main?.style.backgroundColor).toBe("rgb(22, 20, 17)");
   });
 });

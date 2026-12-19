@@ -14,9 +14,7 @@ import { rgbToCss } from "@/lib/pixel/palettes";
 export default function Home() {
   const { t } = useTranslation();
   const theme = useActivePixelTheme("sumi");
-  const isLightTheme =
-    theme.id === "terracotta" || theme.id === "washi" || theme.id === "sakura";
-  const fgColor = rgbToCss(isLightTheme ? theme.ink : theme.paper);
+  const fgColor = rgbToCss(theme.paper);
   const bgColor = rgbToCss(theme.bg);
   const enterLabel = t("enter").toUpperCase();
 
