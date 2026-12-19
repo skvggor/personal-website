@@ -1,21 +1,7 @@
 @import "tailwindcss";
 
-/* ── Terracotta (赤土) ── default */
-:root,
-[data-theme="terracotta"] {
-  --poster-bg: #d89868;
-  --poster-bg-light: #e0a878;
-  --poster-dark: #1e1108;
-  --poster-cream: #f0e0c8;
-  --poster-cream-dim: #c4a488;
-  --poster-mid: #7a4a2a;
-  --poster-accent: #b87040;
-  --poster-line: #2a1810;
-  --poster-icon-filter: brightness(0) opacity(0.7);
-}
-
 /* ── Sumi (墨) ── charcoal ink */
-[data-theme="sumi"] {
+:root {
   --poster-bg: #1c1a17;
   --poster-bg-light: #2a2620;
   --poster-dark: #d4c4a8;
@@ -25,58 +11,6 @@
   --poster-accent: #3a3228;
   --poster-line: #d4c4a8;
   --poster-icon-filter: brightness(1) opacity(0.7);
-}
-
-/* ── Matcha (抹茶) ── deep moss */
-[data-theme="matcha"] {
-  --poster-bg: #354028;
-  --poster-bg-light: #425030;
-  --poster-dark: #d8e0c8;
-  --poster-cream: #d8e0c8;
-  --poster-cream-dim: #8a9878;
-  --poster-mid: #7a8a68;
-  --poster-accent: #4a5a38;
-  --poster-line: #d8e0c8;
-  --poster-icon-filter: brightness(1) opacity(0.7);
-}
-
-/* ── Washi (和紙) ── warm paper */
-[data-theme="washi"] {
-  --poster-bg: #d8cab0;
-  --poster-bg-light: #e2d6c0;
-  --poster-dark: #2a1810;
-  --poster-cream: #f5efe5;
-  --poster-cream-dim: #b0a088;
-  --poster-mid: #8b7860;
-  --poster-accent: #c0b098;
-  --poster-line: #2a1810;
-  --poster-icon-filter: brightness(0) opacity(0.7);
-}
-
-/* ── Ai (藍) ── japanese indigo */
-[data-theme="ai"] {
-  --poster-bg: #1b3a4b;
-  --poster-bg-light: #234d63;
-  --poster-dark: #c8d8e4;
-  --poster-cream: #c8d8e4;
-  --poster-cream-dim: #7a9ab0;
-  --poster-mid: #4a7a94;
-  --poster-accent: #2a5a72;
-  --poster-line: #c8d8e4;
-  --poster-icon-filter: brightness(1) opacity(0.7);
-}
-
-/* ── Sakura (桜) ── cherry blossom */
-[data-theme="sakura"] {
-  --poster-bg: #deb0b0;
-  --poster-bg-light: #e8c0c0;
-  --poster-dark: #2e1a1a;
-  --poster-cream: #f5e8e8;
-  --poster-cream-dim: #b88a8a;
-  --poster-mid: #8a5a5a;
-  --poster-accent: #c89898;
-  --poster-line: #2e1a1a;
-  --poster-icon-filter: brightness(0) opacity(0.7);
 }
 
 @theme inline {

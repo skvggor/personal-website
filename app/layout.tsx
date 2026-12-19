@@ -61,7 +61,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Marcos Lima — skvggor.dev — おまかせ",
+        alt: "Marcos Lima — skvggor.dev",
       },
     ],
   },
@@ -113,14 +113,6 @@ export default function RootLayout({
       lang="pt-BR"
       suppressHydrationWarning
     >
-      <head>
-        <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static no-flash theme bootstrap, no user input
-          dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}})()`,
-          }}
-        />
-      </head>
       <body
         className={`${dmMono.className} ${vt323.variable} ${shipporiMincho.variable}`}
       >

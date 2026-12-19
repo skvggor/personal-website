@@ -183,7 +183,7 @@ describe("pixel canvas components", () => {
       .mockImplementation(() => {});
 
     const onDissolveComplete = vi.fn();
-    const theme = getPixelTheme("terracotta");
+    const theme = getPixelTheme("sumi");
     const { rerender, getByLabelText, unmount } = render(
       <PixelAvatar
         src="/profile.avif"
@@ -276,7 +276,7 @@ describe("pixel canvas components", () => {
   });
 
   it("renders PixelAmbientBackground in static and animated modes with pointer and resize", () => {
-    const theme = getPixelTheme("terracotta");
+    const theme = getPixelTheme("sumi");
     const { container, unmount } = render(
       <PixelAmbientBackground
         theme={theme}
