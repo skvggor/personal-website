@@ -1,13 +1,12 @@
 "use client";
 
 import {
+  CaretUpIcon,
   DiscIcon,
   LastfmLogoIcon,
   SpotifyLogoIcon,
   TidalLogoIcon,
-  VinylRecordIcon,
   XIcon,
-  YoutubeLogoIcon,
 } from "@phosphor-icons/react";
 import {
   AnimatePresence,
@@ -17,7 +16,13 @@ import {
 } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import CoverArtImage from "@/components/listening/coverArtImage";
-import VinylSleeve3D from "@/components/listening/vinylSleeve3D";
+import {
+  extractDominantColorFromPixels,
+  getContrastingInk,
+  getVinylLabelSpec,
+  invertRgbColor,
+  resolveSameOriginImageUrl,
+} from "@/lib/dominantColor";
 import { useTranslation } from "@/lib/i18n/context";
 
 interface ListeningCardProps {
@@ -204,11 +209,75 @@ const popoverItemVariants: Variants = {
   },
 };
 
+const chevronHintVariants: Variants = {
+  initial: {
+    opacity: 0,
+    y: 6,
+    scale: 0.85,
+  },
+  animate: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: {
+      delay: 0.1,
+      duration: 0.26,
+      ease: POSTER_EASE,
+    },
+  },
+  exit: {
+    opacity: 0,
+    y: 3,
+    scale: 0.9,
+    transition: {
+      duration: 0.14,
+      ease: EXIT_EASE,
+    },
+  },
+};
+
+const reducedChevronHintVariants: Variants = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.12 } },
+  exit: { opacity: 0, transition: { duration: 0.1 } },
+};
+
 const reducedPopoverItemVariants: Variants = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { duration: 0.1 } },
   exit: { opacity: 0, transition: { duration: 0.08 } },
 };
+
+function YoutubeMusicIcon({ size = 17 }: { readonly size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 256 256"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle
+        cx="128"
+        cy="128"
+        r="96"
+        stroke="currentColor"
+        strokeWidth="20"
+      />
+      <circle
+        cx="128"
+        cy="128"
+        r="58"
+        stroke="currentColor"
+        strokeWidth="12"
+      />
+      <polygon
+        points="110,98 164,128 110,158"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
 
 function hashString(input: string): number {
   let hash = 2166136261;
@@ -229,119 +298,171 @@ function getSafeExternalUrl(url?: string): string | undefined {
   }
 }
 
+const dominantColorCache = new Map<string, string>();
+const SAMPLE_SIZE = 24;
+
+function useDominantColor(src: string): string | null {
+  const [result, setResult] = useState<{
+    readonly src: string;
+    readonly color: string | null;
+  }>(() => ({
+    src,
+    color: dominantColorCache.get(src) ?? null,
+  }));
+
+  useEffect(() => {
+    if (!src) return;
+    const cached = dominantColorCache.get(src);
+    if (cached) {
+      setResult({ src, color: cached });
+      return;
+    }
+
+    const imageUrl = resolveSameOriginImageUrl(src);
+    if (!imageUrl) return;
+
+    let cancelled = false;
+    const image = new Image();
+
+    image.onload = () => {
+      if (cancelled) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = SAMPLE_SIZE;
+        canvas.height = SAMPLE_SIZE;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.drawImage(image, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+        const { data } = ctx.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+        const extracted = extractDominantColorFromPixels(data);
+        if (extracted) {
+          dominantColorCache.set(src, extracted);
+        }
+        setResult({ src, color: extracted });
+      } catch {
+        setResult({ src, color: null });
+      }
+    };
+
+    image.onerror = () => {
+      if (!cancelled) {
+        setResult({ src, color: null });
+      }
+    };
+
+    image.src = imageUrl;
+
+    return () => {
+      cancelled = true;
+    };
+  }, [src]);
+
+  return result.src === src ? result.color : null;
+}
+
 function VinylLabelArtwork({
   coverArt,
   trackKey,
+  artist,
+  album,
+  trackName,
 }: {
   readonly coverArt: string;
   readonly trackKey: string;
+  readonly artist: string;
+  readonly album?: string;
+  readonly trackName: string;
 }) {
+  const dominantColor = useDominantColor(coverArt);
   const hash = hashString(trackKey);
-  const patternIndex = hash % 4;
   const accentHue = hash % 360;
-  const accentColor = `hsl(${accentHue} 55% 62%)`;
-  const rotation = (hash % 12) * 30;
+  const labelColor = dominantColor
+    ? invertRgbColor(dominantColor)
+    : `hsl(${accentHue} 55% 62%)`;
+  const inkColor = getContrastingInk(labelColor);
+  const spec = getVinylLabelSpec(artist, album, trackName);
 
   return (
-    <span className="absolute left-1/2 top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border border-white/25 bg-[#1a1816] shadow-inner">
-      <CoverArtImage
-        src={coverArt}
-        alt=""
-        width={24}
-        height={24}
-        loading="eager"
-        showVinylIcon={false}
-        className="h-full w-full"
-        imageClassName="scale-125 opacity-80 contrast-110 saturate-125"
-      />
+    <span
+      data-testid="vinyl-label"
+      className="absolute left-1/2 top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full shadow-inner transition-colors duration-300"
+      style={{ backgroundColor: labelColor }}
+    >
       <svg
-        viewBox="0 0 24 24"
+        viewBox="0 0 100 100"
         aria-hidden="true"
-        className="absolute inset-0 z-10 h-full w-full"
-        style={{ transform: `rotate(${rotation}deg)` }}
+        className="absolute inset-0 h-full w-full"
       >
-        <circle
-          cx="12"
-          cy="12"
-          r="10.5"
-          fill="none"
-          stroke="rgba(255,255,255,0.35)"
-          strokeWidth="0.6"
-        />
-        {patternIndex === 0 && (
-          <>
-            <path
-              d="M12 1 A11 11 0 0 1 23 12 L12 12 Z"
-              fill={accentColor}
-              fillOpacity="0.45"
-            />
-            <line
-              x1="2"
-              y1="12"
-              x2="22"
-              y2="12"
-              stroke="rgba(255,255,255,0.5)"
-              strokeWidth="0.7"
-            />
-          </>
+        {spec.layout === "band" && (
+          <rect
+            x="0"
+            y="41"
+            width="100"
+            height="18"
+            fill={inkColor}
+            fillOpacity="0.18"
+          />
         )}
-        {patternIndex === 1 && (
-          <>
-            <rect
-              x="1"
-              y="9.5"
-              width="22"
-              height="5"
-              fill={accentColor}
-              fillOpacity="0.48"
-            />
-            <circle
-              cx="12"
-              cy="12"
-              r="7.2"
-              fill="none"
-              stroke="rgba(255,255,255,0.45)"
-              strokeWidth="0.6"
-              strokeDasharray="2 1.5"
-            />
-          </>
+        {spec.layout === "split" && (
+          <rect
+            x="0"
+            y="0"
+            width="100"
+            height="48"
+            fill={inkColor}
+            fillOpacity="0.16"
+          />
         )}
-        {patternIndex === 2 && (
-          <>
-            <path
-              d="M3 16 Q12 8 21 16"
-              fill="none"
-              stroke={accentColor}
-              strokeWidth="2.2"
-              strokeOpacity="0.7"
-            />
-            <circle
-              cx="12"
-              cy="6.2"
-              r="1.4"
-              fill="rgba(255,255,255,0.75)"
-            />
-          </>
-        )}
-        {patternIndex === 3 && (
-          <>
-            <polygon
-              points="12,2.5 14.2,9.8 21.5,12 14.2,14.2 12,21.5 9.8,14.2 2.5,12 9.8,9.8"
-              fill={accentColor}
-              fillOpacity="0.45"
-            />
-            <circle
-              cx="12"
-              cy="12"
-              r="8.2"
-              fill="none"
-              stroke="rgba(255,255,255,0.4)"
-              strokeWidth="0.5"
-            />
-          </>
-        )}
+        <text
+          x="50"
+          y="29"
+          textAnchor="middle"
+          fill={inkColor}
+          fontSize="11"
+          fontWeight="700"
+          letterSpacing="1.4"
+          fontFamily="var(--font-dm-mono), monospace"
+        >
+          {spec.topText}
+        </text>
+        <text
+          x="21"
+          y="53"
+          textAnchor="middle"
+          fill={inkColor}
+          fontSize="10"
+          fontWeight="700"
+          fontFamily="var(--font-dm-mono), monospace"
+        >
+          {spec.sideLabel}
+        </text>
+        <text
+          x="78"
+          y="53"
+          textAnchor="middle"
+          fill={inkColor}
+          fontSize="9"
+          fontWeight="600"
+          fontFamily="var(--font-dm-mono), monospace"
+        >
+          {spec.bottomText}
+        </text>
+        <text
+          x="50"
+          y="78"
+          textAnchor="middle"
+          fill={inkColor}
+          fillOpacity="0.88"
+          fontSize="9.5"
+          fontWeight="600"
+          letterSpacing="0.8"
+          fontFamily="var(--font-dm-mono), monospace"
+        >
+          {spec.catalogCode}
+        </text>
       </svg>
-      <span className="absolute left-1/2 top-1/2 z-20 h-[4.5px] w-[4.5px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/25 bg-[#09090b]" />
+      <span className="absolute left-1/2 top-1/2 z-20 h-[4.5px] w-[4.5px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#09090b]" />
     </span>
   );
 }
@@ -438,12 +559,18 @@ function VinylSleevePeek({
   isInteractivePeek,
   coverArt,
   trackKey,
+  artist,
+  album,
+  trackName,
   shouldReduceMotion,
 }: {
   readonly isPlaying: boolean;
   readonly isInteractivePeek: boolean;
   readonly coverArt: string;
   readonly trackKey: string;
+  readonly artist: string;
+  readonly album?: string;
+  readonly trackName: string;
   readonly shouldReduceMotion: boolean;
 }) {
   const vinyl = getVinylDiscMotion(
@@ -462,7 +589,7 @@ function VinylSleevePeek({
           key={trackKey}
           aria-hidden="true"
           data-testid="vinyl-disc"
-          className="pointer-events-none absolute top-[1px] left-[2px] z-0 h-[54px] w-[54px] rounded-full"
+          className="pointer-events-none absolute top-[1px] left-[2px] z-0 h-[54px] w-[54px] transform-gpu rounded-full"
           initial={vinyl.initial}
           animate={vinyl.animate}
           exit={vinyl.exit}
@@ -485,6 +612,9 @@ function VinylSleevePeek({
               <VinylLabelArtwork
                 coverArt={coverArt}
                 trackKey={trackKey}
+                artist={artist}
+                album={album}
+                trackName={trackName}
               />
             </div>
 
@@ -669,26 +799,43 @@ function TrackDetailsPopover({
     `https://www.last.fm/music/${encodeURIComponent(artist)}`;
 
   const quickLinks = [
-    { label: "Last.fm", href: safeTrackUrl, Icon: LastfmLogoIcon },
+    {
+      label: "Last.fm",
+      href: safeTrackUrl,
+      icon: (
+        <LastfmLogoIcon
+          size={17}
+          weight="bold"
+          aria-hidden="true"
+        />
+      ),
+    },
     {
       label: "Spotify",
       href: `https://open.spotify.com/search/${query}`,
-      Icon: SpotifyLogoIcon,
+      icon: (
+        <SpotifyLogoIcon
+          size={17}
+          weight="bold"
+          aria-hidden="true"
+        />
+      ),
     },
     {
       label: "Tidal",
       href: `https://listen.tidal.com/search?q=${query}`,
-      Icon: TidalLogoIcon,
+      icon: (
+        <TidalLogoIcon
+          size={17}
+          weight="bold"
+          aria-hidden="true"
+        />
+      ),
     },
     {
-      label: "YouTube",
+      label: "YouTube Music",
       href: `https://music.youtube.com/search?q=${query}`,
-      Icon: YoutubeLogoIcon,
-    },
-    {
-      label: "Bandcamp",
-      href: `https://bandcamp.com/search?q=${query}`,
-      Icon: VinylRecordIcon,
+      icon: <YoutubeMusicIcon size={17} />,
     },
   ] as const;
 
@@ -700,7 +847,7 @@ function TrackDetailsPopover({
     <motion.div
       role="dialog"
       aria-label={`${trackName} — ${artist}`}
-      className="absolute bottom-full left-0 z-40 mb-3 w-[min(308px,calc(100vw-3rem))] rounded-none border border-poster-dark/25 bg-poster-bg p-3.5 shadow-[0_16px_40px_rgba(0,0,0,0.36)]"
+      className="absolute bottom-full left-0 z-40 mb-3 w-[min(308px,calc(100vw-3rem))] transform-gpu overflow-hidden rounded-none bg-poster-bg shadow-[0_10px_24px_rgba(0,0,0,0.28)]"
       variants={shouldReduceMotion ? reducedPopoverVariants : popoverVariants}
       initial="initial"
       animate="animate"
@@ -708,92 +855,94 @@ function TrackDetailsPopover({
     >
       <motion.div
         variants={itemVariants}
-        className="relative"
+        className="relative aspect-square w-full overflow-hidden"
       >
-        <div className="relative mx-auto aspect-square w-full max-h-[36dvh] max-w-[36dvh]">
-          <VinylSleeve3D
-            src={coverArtLarge}
-            previewSrc={coverArt}
-            alt={`Cover art for ${trackName}`}
-            shouldReduceMotion={shouldReduceMotion}
-            className="h-full w-full"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={closeLabel}
-          className="absolute top-1 right-1 z-30 flex h-7 w-7 cursor-pointer items-center justify-center rounded-none border border-poster-dark/25 bg-poster-bg/85 text-poster-dark backdrop-blur-xs transition-colors hover:bg-poster-bg"
-        >
-          <XIcon
-            size={13}
-            weight="bold"
-          />
-        </button>
+        <CoverArtImage
+          src={coverArtLarge}
+          previewSrc={coverArt}
+          alt={`Cover art for ${trackName}`}
+          width={308}
+          height={308}
+          sizes="308px"
+          loading="eager"
+          iconSize={34}
+          className="h-full w-full"
+        />
       </motion.div>
 
-      <div className="mt-3 min-w-0">
-        <motion.div variants={itemVariants}>
-          <MarqueeText
-            text={trackName}
-            active={true}
-            shouldReduceMotion={shouldReduceMotion}
-            className="text-sm font-bold leading-snug text-poster-dark"
-          />
-        </motion.div>
-        <motion.div
-          variants={itemVariants}
-          className="mt-0.5"
-        >
-          <MarqueeText
-            text={artist}
-            active={true}
-            shouldReduceMotion={shouldReduceMotion}
-            className="text-[0.72rem] tracking-wider text-poster-dark/75"
-          />
-        </motion.div>
-        {album && (
-          <motion.div
-            variants={itemVariants}
-            className="mt-1 flex items-center gap-1 text-poster-dark/55"
-          >
-            <DiscIcon
-              size={11}
-              weight="bold"
-              className="shrink-0"
-            />
-            <div className="min-w-0 flex-1">
+      <div className="p-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <motion.div variants={itemVariants}>
               <MarqueeText
-                text={album}
+                text={trackName}
                 active={true}
                 shouldReduceMotion={shouldReduceMotion}
-                className="text-[0.62rem] uppercase tracking-[0.12em]"
+                className="text-sm font-bold leading-snug text-poster-dark"
               />
-            </div>
-          </motion.div>
-        )}
-      </div>
+            </motion.div>
+            <motion.div
+              variants={itemVariants}
+              className="mt-0.5"
+            >
+              <MarqueeText
+                text={artist}
+                active={true}
+                shouldReduceMotion={shouldReduceMotion}
+                className="text-[0.72rem] tracking-wider text-poster-dark/75"
+              />
+            </motion.div>
+            {album && (
+              <motion.div
+                variants={itemVariants}
+                className="mt-1 flex items-center gap-1 text-poster-dark/55"
+              >
+                <DiscIcon
+                  size={11}
+                  weight="bold"
+                  className="shrink-0"
+                />
+                <div className="min-w-0 flex-1">
+                  <MarqueeText
+                    text={album}
+                    active={true}
+                    shouldReduceMotion={shouldReduceMotion}
+                    className="text-[0.62rem] uppercase tracking-[0.12em]"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </div>
 
-      <div className="mt-3 grid grid-cols-5 gap-1.5 border-t border-poster-dark/12 pt-3">
-        {quickLinks.map(({ label, href, Icon }) => (
-          <motion.a
-            key={label}
-            variants={itemVariants}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={label}
-            title={label}
-            className="inline-flex h-9 items-center justify-center rounded-none border border-poster-dark/20 bg-poster-bg-light/55 text-poster-dark/80 transition-colors hover:border-poster-dark/40 hover:bg-poster-dark/10 hover:text-poster-dark"
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={closeLabel}
+            className="-mt-0.5 -mr-1 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-none text-poster-dark/50 transition-colors hover:text-poster-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poster-dark"
           >
-            <Icon
-              size={17}
+            <XIcon
+              size={14}
               weight="bold"
-              aria-hidden="true"
             />
-          </motion.a>
-        ))}
+          </button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-4 gap-1.5 pt-2">
+          {quickLinks.map(({ label, href, icon }) => (
+            <motion.a
+              key={label}
+              variants={itemVariants}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={label}
+              title={label}
+              className="inline-flex h-9 items-center justify-center rounded-none bg-poster-dark/6 text-poster-dark/80 transition-colors hover:bg-poster-dark/14 hover:text-poster-dark"
+            >
+              {icon}
+            </motion.a>
+          ))}
+        </div>
       </div>
     </motion.div>
   );
@@ -813,16 +962,22 @@ export default function ListeningCard({
   const { t } = useTranslation();
   const shouldReduceMotion = useReducedMotion() ?? false;
   const [isCoverHovered, setIsCoverHovered] = useState(false);
+  const [isPlayerHovered, setIsPlayerHovered] = useState(false);
+  const [isCoverFocused, setIsCoverFocused] = useState(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [loadedTrackKey, setLoadedTrackKey] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const coverButtonRef = useRef<HTMLButtonElement>(null);
+  const suppressNextFocusRef = useRef(false);
   const resolvedLargeCover = coverArtLarge || coverArt;
   const trackKey = `${trackName}::${artist}::${coverArt}`;
   const isCoverReady = loadedTrackKey === trackKey;
 
   const closeAndReturnFocus = () => {
     setIsPopoverOpen(false);
+    setIsPlayerHovered(false);
+    setIsCoverFocused(false);
+    suppressNextFocusRef.current = true;
     coverButtonRef.current?.focus();
   };
 
@@ -832,12 +987,17 @@ export default function ListeningCard({
     const handlePointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setIsPopoverOpen(false);
+        setIsPlayerHovered(false);
+        setIsCoverFocused(false);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsPopoverOpen(false);
+        setIsPlayerHovered(false);
+        setIsCoverFocused(false);
+        suppressNextFocusRef.current = true;
         coverButtonRef.current?.focus();
       }
     };
@@ -851,12 +1011,16 @@ export default function ListeningCard({
   }, [isPopoverOpen]);
 
   const isInteractivePeek = isCoverHovered || isPopoverOpen;
+  const showExpandChevron =
+    (isPlayerHovered || isCoverFocused) && !isPopoverOpen;
 
   return (
     <div
       ref={rootRef}
       className="listening relative flex w-full min-w-0 max-w-[300px] min-[1440px]:max-w-[400px] min-[2560px]:max-w-[14vw] items-start gap-4"
       data-track-key={trackKey}
+      onPointerEnter={() => setIsPlayerHovered(true)}
+      onPointerLeave={() => setIsPlayerHovered(false)}
     >
       <AnimatePresence>
         {isPopoverOpen && (
@@ -892,6 +1056,9 @@ export default function ListeningCard({
           isInteractivePeek={isInteractivePeek}
           coverArt={coverArt}
           trackKey={trackKey}
+          artist={artist}
+          album={album}
+          trackName={trackName}
           shouldReduceMotion={shouldReduceMotion}
         />
 
@@ -912,10 +1079,18 @@ export default function ListeningCard({
           ref={coverButtonRef}
           type="button"
           onClick={() => setIsPopoverOpen((open) => !open)}
+          onFocus={() => {
+            if (suppressNextFocusRef.current) {
+              suppressNextFocusRef.current = false;
+              return;
+            }
+            setIsCoverFocused(true);
+          }}
+          onBlur={() => setIsCoverFocused(false)}
           aria-expanded={isPopoverOpen}
           aria-haspopup="dialog"
           aria-label={t("listening.trackDetails", { trackName, artist })}
-          className="relative z-10 block h-[56px] w-[56px] cursor-pointer overflow-hidden rounded-none shadow-[2px_2px_6px_rgba(0,0,0,0.35)] ring-1 ring-inset ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poster-dark"
+          className="relative z-10 block h-[56px] w-[56px] transform-gpu cursor-pointer overflow-hidden rounded-none shadow-[3px_0_6px_-2px_rgba(0,0,0,0.65)] ring-1 ring-inset ring-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-poster-dark"
           animate={
             isInteractivePeek && !shouldReduceMotion
               ? { scale: 1.05, rotate: -2, y: -1 }
@@ -949,24 +1124,30 @@ export default function ListeningCard({
                 onReady={() => setLoadedTrackKey(trackKey)}
                 className="h-full w-full"
               />
-              {!shouldReduceMotion && isCoverReady && (
-                <motion.div
-                  key={`glare-${trackKey}`}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-30"
-                  style={{
-                    background:
-                      "linear-gradient(110deg, transparent 20%, var(--poster-cream) 50%, transparent 80%)",
-                  }}
-                  initial={{ x: "-130%", opacity: 0 }}
-                  animate={{ x: "130%", opacity: [0, 0.5, 0] }}
-                  transition={{
-                    duration: 0.65,
-                    ease: POSTER_EASE,
-                  }}
-                />
-              )}
             </motion.div>
+          </AnimatePresence>
+
+          <AnimatePresence>
+            {showExpandChevron && (
+              <motion.span
+                aria-hidden="true"
+                data-testid="expand-chevron"
+                className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center text-white mix-blend-difference"
+                variants={
+                  shouldReduceMotion
+                    ? reducedChevronHintVariants
+                    : chevronHintVariants
+                }
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                <CaretUpIcon
+                  size={26}
+                  weight="bold"
+                />
+              </motion.span>
+            )}
           </AnimatePresence>
         </motion.button>
       </motion.div>
