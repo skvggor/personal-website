@@ -68,16 +68,24 @@ describe("ListeningCard", () => {
 
     const player = container.querySelector(".listening") as HTMLElement;
     fireEvent.pointerEnter(player);
-    expect(screen.getByTestId("expand-chevron")).toBeTruthy();
-
+    expect(screen.queryByTestId("expand-chevron")).toBeNull();
     fireEvent.pointerLeave(player);
-    await waitFor(() => {
-      expect(screen.queryByTestId("expand-chevron")).toBeNull();
-    });
+
+    fireEvent.pointerEnter(screen.getByText("Feather"));
+    expect(screen.queryByTestId("expand-chevron")).toBeNull();
+    fireEvent.pointerLeave(screen.getByText("Feather"));
 
     const coverButton = screen.getByRole("button", {
       name: "Track details for Feather by Nujabes",
     });
+    fireEvent.pointerEnter(coverButton);
+    expect(screen.getByTestId("expand-chevron")).toBeTruthy();
+
+    fireEvent.pointerLeave(coverButton);
+    await waitFor(() => {
+      expect(screen.queryByTestId("expand-chevron")).toBeNull();
+    });
+
     fireEvent.focus(coverButton);
     expect(screen.getByTestId("expand-chevron")).toBeTruthy();
 
@@ -136,9 +144,7 @@ describe("ListeningCard", () => {
 
     fireEvent.click(coverButton);
     expect(coverButton.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.pointerEnter(
-      screen.getByRole("dialog").closest(".listening") as HTMLElement,
-    );
+    fireEvent.pointerEnter(coverButton);
     fireEvent.click(
       screen.getByRole("button", { name: "Close track details" }),
     );
