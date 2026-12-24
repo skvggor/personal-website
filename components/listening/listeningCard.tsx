@@ -963,7 +963,6 @@ export default function ListeningCard({
   const { t } = useTranslation();
   const shouldReduceMotion = useReducedMotion() ?? false;
   const [isCoverHovered, setIsCoverHovered] = useState(false);
-  const [isPlayerHovered, setIsPlayerHovered] = useState(false);
   const [isCoverFocused, setIsCoverFocused] = useState(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [loadedTrackKey, setLoadedTrackKey] = useState<string | null>(null);
@@ -976,7 +975,7 @@ export default function ListeningCard({
 
   const closeAndReturnFocus = () => {
     setIsPopoverOpen(false);
-    setIsPlayerHovered(false);
+    setIsCoverHovered(false);
     setIsCoverFocused(false);
     suppressNextFocusRef.current = true;
     coverButtonRef.current?.focus();
@@ -988,7 +987,7 @@ export default function ListeningCard({
     const handlePointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setIsPopoverOpen(false);
-        setIsPlayerHovered(false);
+        setIsCoverHovered(false);
         setIsCoverFocused(false);
       }
     };
@@ -996,7 +995,7 @@ export default function ListeningCard({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsPopoverOpen(false);
-        setIsPlayerHovered(false);
+        setIsCoverHovered(false);
         setIsCoverFocused(false);
         suppressNextFocusRef.current = true;
         coverButtonRef.current?.focus();
@@ -1013,15 +1012,13 @@ export default function ListeningCard({
 
   const isInteractivePeek = isCoverHovered || isPopoverOpen;
   const showExpandChevron =
-    (isPlayerHovered || isCoverFocused) && !isPopoverOpen;
+    (isCoverHovered || isCoverFocused) && !isPopoverOpen;
 
   return (
     <div
       ref={rootRef}
       className="listening relative flex w-full min-w-0 max-w-[300px] min-[1440px]:max-w-[400px] min-[2560px]:max-w-[14vw] items-start gap-4"
       data-track-key={trackKey}
-      onPointerEnter={() => setIsPlayerHovered(true)}
-      onPointerLeave={() => setIsPlayerHovered(false)}
     >
       <AnimatePresence>
         {isPopoverOpen && (
@@ -1041,8 +1038,6 @@ export default function ListeningCard({
 
       <motion.div
         className="relative shrink-0"
-        onHoverStart={() => setIsCoverHovered(true)}
-        onHoverEnd={() => setIsCoverHovered(false)}
         animate={{
           paddingRight: isPlaying ? 26 : 0,
         }}
@@ -1080,6 +1075,8 @@ export default function ListeningCard({
           ref={coverButtonRef}
           type="button"
           onClick={() => setIsPopoverOpen((open) => !open)}
+          onPointerEnter={() => setIsCoverHovered(true)}
+          onPointerLeave={() => setIsCoverHovered(false)}
           onFocus={() => {
             if (suppressNextFocusRef.current) {
               suppressNextFocusRef.current = false;
