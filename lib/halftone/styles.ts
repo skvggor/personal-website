@@ -228,6 +228,13 @@ export const HALFTONE_PALETTES: readonly HalftonePalette[] = [
     invertTone: true,
   },
   {
+    id: "sumi-poster",
+    label: "Sumi Poster",
+    background: "#1c1a17",
+    ink: "#d4c4a8",
+    invertTone: true,
+  },
+  {
     id: "reference",
     label: "Slate Print",
     background: "#c5e4ed",
@@ -272,6 +279,12 @@ export const DEFAULT_HALFTONE_CONFIG: HalftoneConfig = {
   animateWave: false,
   invertTone: true,
   autoRotate: false,
+};
+
+export const AVATAR_HALFTONE_CONFIG: HalftoneConfig = {
+  ...DEFAULT_HALFTONE_CONFIG,
+  paletteId: "sumi-poster",
+  cellSize: 2.6,
 };
 
 export function getHalftoneStyle(

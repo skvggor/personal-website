@@ -208,4 +208,40 @@ describe("HalftonePortrait3d", () => {
     unmount();
     expect(removeSpy).toHaveBeenCalledWith("pointermove", expect.any(Function));
   });
+
+  it("subscribes to device orientation tilt when enableDeviceTilt is enabled", () => {
+    const originalCtor = window.DeviceOrientationEvent;
+    Object.defineProperty(window, "DeviceOrientationEvent", {
+      configurable: true,
+      writable: true,
+      value: class MockOrientationEvent {},
+    });
+
+    try {
+      const { unmount } = render(
+        <HalftonePortrait3d
+          config={DEFAULT_HALFTONE_CONFIG}
+          alt="Marcos Lima"
+          enableDeviceTilt
+        />,
+      );
+
+      const evt = new Event("deviceorientation") as DeviceOrientationEvent;
+      Object.defineProperty(evt, "beta", { value: 45 });
+      Object.defineProperty(evt, "gamma", { value: 12 });
+      window.dispatchEvent(evt);
+
+      expect(frames.length).toBeGreaterThan(0);
+      frames[0](performance.now() + 16);
+      expect(renderSpy).toHaveBeenCalled();
+
+      unmount();
+    } finally {
+      Object.defineProperty(window, "DeviceOrientationEvent", {
+        configurable: true,
+        writable: true,
+        value: originalCtor,
+      });
+    }
+  });
 });

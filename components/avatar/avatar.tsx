@@ -1,9 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useState } from "react";
+import HalftonePortrait3d from "@/components/halftone/halftonePortrait3d";
 import HalftoneTooltip from "@/components/halftone/halftoneTooltip";
+import { AVATAR_HALFTONE_CONFIG } from "@/lib/halftone/styles";
 import { useTranslation } from "@/lib/i18n/context";
 import { usePageTransition } from "@/lib/transition/context";
 
@@ -46,14 +47,12 @@ export default function Avatar() {
         aria-describedby={isTooltipVisible ? tooltipId : undefined}
         className="relative block h-full w-full cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-4"
       >
-        <Image
-          src="/halftone/avatar-halftone.svg"
+        <HalftonePortrait3d
+          config={AVATAR_HALFTONE_CONFIG}
           alt="Marcos Lima"
-          width={86}
-          height={86}
-          unoptimized
-          preload
-          className="block h-full w-full object-contain transition-transform duration-200 hover:scale-[1.04]"
+          trackWindowPointer
+          enableDeviceTilt
+          className="transition-transform duration-200 hover:scale-[1.04]"
         />
       </button>
     </div>

@@ -16,6 +16,40 @@ export interface LightVector {
   readonly z: number;
 }
 
+export interface OrientationSample {
+  readonly beta: number | null;
+  readonly gamma: number | null;
+}
+
+export interface OrientationBaseline {
+  readonly beta: number;
+  readonly gamma: number;
+}
+
+export function orientationToPointer(
+  sample: OrientationSample,
+  baseline: OrientationBaseline,
+  maxTiltDeg = 24,
+): PointerTarget | null {
+  if (
+    sample.beta === null ||
+    sample.gamma === null ||
+    Number.isNaN(sample.beta) ||
+    Number.isNaN(sample.gamma)
+  ) {
+    return null;
+  }
+
+  const range = Math.max(1, maxTiltDeg);
+  const nx = (sample.gamma - baseline.gamma) / range;
+  const ny = -(sample.beta - baseline.beta) / range;
+
+  return {
+    x: Math.max(-1, Math.min(1, nx)) || 0,
+    y: Math.max(-1, Math.min(1, ny)) || 0,
+  };
+}
+
 const VIEW_MODE_INDEX: Record<HalftoneViewMode, number> = {
   halftone: 0,
   sculpt: 1,

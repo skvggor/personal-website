@@ -41,7 +41,7 @@ export default function Home() {
     >
       <HalftoneAmbientBackground />
 
-      <div className="relative z-10 flex flex-col items-center gap-6">
+      <div className="relative z-10 flex w-full flex-col items-center gap-6">
         <Link
           href="/home"
           onClick={handleEnter}
@@ -65,11 +65,12 @@ export default function Home() {
           aria-label={enterLabel}
           className="group block cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-8"
         >
-          <div className="aspect-square w-[min(440px,84vw)] transition-transform duration-150 group-hover:-translate-y-1">
+          <div className="mx-auto aspect-square w-[min(440px,84vw)] transition-transform duration-150 group-hover:-translate-y-1">
             <HalftonePortrait3d
               config={DEFAULT_HALFTONE_CONFIG}
               alt="Marcos Lima"
               trackWindowPointer
+              enableDeviceTilt
             />
           </div>
         </Link>

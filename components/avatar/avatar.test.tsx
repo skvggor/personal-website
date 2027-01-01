@@ -47,11 +47,10 @@ describe("Avatar", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the borderless halftone SVG avatar for Marcos Lima", () => {
-    const { getByAltText, getByRole } = renderAvatar();
-    const img = getByAltText("Marcos Lima") as HTMLImageElement;
-    expect(img.tagName).toBe("IMG");
-    expect(img.getAttribute("src")).toBe("/halftone/avatar-halftone.svg");
+  it("renders the borderless 3D halftone avatar for Marcos Lima", () => {
+    const { getByLabelText, getByRole } = renderAvatar();
+    const portrait = getByLabelText("Marcos Lima");
+    expect(portrait.tagName).toBe("FIGURE");
     expect(getByRole("button").className).toContain("border-0");
   });
 

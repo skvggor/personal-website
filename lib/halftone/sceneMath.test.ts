@@ -4,6 +4,7 @@ import {
   computeTargetAngles,
   dampAngle,
   normalizePointer,
+  orientationToPointer,
   viewModeToIndex,
 } from "./sceneMath";
 
@@ -52,5 +53,23 @@ describe("halftone 3D scene math", () => {
     const len = Math.hypot(light.x, light.y, light.z);
     expect(len).toBeCloseTo(1, 5);
     expect(light.z).toBeGreaterThan(0);
+  });
+
+  it("maps device orientation relative to baseline and clamps to [-1, 1]", () => {
+    const baseline = { beta: 45, gamma: 0 };
+
+    expect(orientationToPointer({ beta: 45, gamma: 0 }, baseline)).toEqual({
+      x: 0,
+      y: 0,
+    });
+    expect(orientationToPointer({ beta: 33, gamma: 12 }, baseline, 24)).toEqual(
+      { x: 0.5, y: 0.5 },
+    );
+    expect(
+      orientationToPointer({ beta: 100, gamma: -80 }, baseline, 24),
+    ).toEqual({ x: -1, y: -1 });
+    expect(
+      orientationToPointer({ beta: null, gamma: 10 }, baseline),
+    ).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { subscribeDeviceTilt } from "@/lib/halftone/deviceTilt";
 import {
   computeLightDirection,
   computeTargetAngles,
@@ -29,6 +30,7 @@ export interface HalftonePortrait3dProps {
   readonly depthSrc?: string;
   readonly maskSrc?: string;
   readonly trackWindowPointer?: boolean;
+  readonly enableDeviceTilt?: boolean;
   readonly className?: string;
   readonly onReady?: () => void;
 }
@@ -137,6 +139,7 @@ export default function HalftonePortrait3d({
   depthSrc = DEFAULT_DEPTH_SRC,
   maskSrc = DEFAULT_MASK_SRC,
   trackWindowPointer = false,
+  enableDeviceTilt = false,
   className = "",
   onReady,
 }: HalftonePortrait3dProps) {
@@ -145,6 +148,7 @@ export default function HalftonePortrait3d({
   const configRef = useRef<HalftoneConfig>(config);
   const dprRef = useRef<number>(1);
   const pointerRef = useRef<PointerTarget>({ x: 0, y: 0 });
+  const hasLiveTiltRef = useRef<boolean>(false);
   const onReadyRef = useRef(onReady);
 
   configRef.current = config;
@@ -155,6 +159,17 @@ export default function HalftonePortrait3d({
       syncUniforms(uniformsRef.current, config, dprRef.current);
     }
   }, [config]);
+
+  useEffect(() => {
+    if (!enableDeviceTilt) {
+      return;
+    }
+
+    return subscribeDeviceTilt((target) => {
+      hasLiveTiltRef.current = true;
+      pointerRef.current = target;
+    });
+  }, [enableDeviceTilt]);
 
   useEffect(() => {
     if (!trackWindowPointer) {
@@ -301,6 +316,9 @@ export default function HalftonePortrait3d({
     const prefersReducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isCoarsePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: coarse)").matches;
 
     let rafId = 0;
     let lastTime = performance.now();
@@ -315,6 +333,10 @@ export default function HalftonePortrait3d({
 
       const cfg = configRef.current;
       const allowMotion = !prefersReducedMotion;
+      const useIdleMotion =
+        allowMotion &&
+        (cfg.autoRotate ||
+          (enableDeviceTilt && isCoarsePointer && !hasLiveTiltRef.current));
 
       if (allowMotion) {
         elapsed += dt;
@@ -328,7 +350,7 @@ export default function HalftonePortrait3d({
       const targets = computeTargetAngles(
         pointerRef.current,
         elapsed,
-        allowMotion && cfg.autoRotate,
+        useIdleMotion,
         MAX_TILT_RAD,
       );
 
@@ -340,7 +362,7 @@ export default function HalftonePortrait3d({
       const light = computeLightDirection(
         pointerRef.current,
         elapsed,
-        allowMotion && cfg.autoRotate,
+        useIdleMotion,
       );
       uniforms.uLightDir.value.set(light.x, light.y, light.z);
 
@@ -363,7 +385,7 @@ export default function HalftonePortrait3d({
       uniformsRef.current = null;
       canvas.remove();
     };
-  }, [colorSrc, depthSrc, maskSrc]);
+  }, [colorSrc, depthSrc, maskSrc, enableDeviceTilt]);
 
   const handlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
     if (trackWindowPointer) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { subscribeDeviceTilt } from "@/lib/halftone/deviceTilt";
 
 export interface HalftoneAmbientBackgroundProps {
   readonly animated?: boolean;
@@ -157,6 +158,12 @@ export default function HalftoneAmbientBackground({
     window.addEventListener("pointermove", handlePointerMove, {
       passive: true,
     });
+    const unsubscribeTilt = subscribeDeviceTilt((target) => {
+      pointerRef.current = {
+        x: (target.x + 1) * 0.5,
+        y: (1 - target.y) * 0.5,
+      };
+    });
 
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -165,6 +172,7 @@ export default function HalftoneAmbientBackground({
     if (!animated || prefersReducedMotion) {
       paint(0);
       return () => {
+        unsubscribeTilt();
         window.removeEventListener("resize", resize);
         window.removeEventListener("pointermove", handlePointerMove);
       };
@@ -186,6 +194,7 @@ export default function HalftoneAmbientBackground({
 
     return () => {
       cancelAnimationFrame(rafId);
+      unsubscribeTilt();
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", handlePointerMove);
     };
