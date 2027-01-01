@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  adjustOrientationBaseline,
   computeLightDirection,
   computeTargetAngles,
   dampAngle,
@@ -53,6 +54,25 @@ describe("halftone 3D scene math", () => {
     const len = Math.hypot(light.x, light.y, light.z);
     expect(len).toBeCloseTo(1, 5);
     expect(light.z).toBeGreaterThan(0);
+  });
+
+  it("adjusts baseline only when posture moves beyond max tilt range", () => {
+    const initial = adjustOrientationBaseline({ beta: 50, gamma: 0 }, null, 16);
+    expect(initial).toEqual({ beta: 50, gamma: 0 });
+
+    const within = adjustOrientationBaseline(
+      { beta: 60, gamma: -10 },
+      initial,
+      16,
+    );
+    expect(within).toEqual({ beta: 50, gamma: 0 });
+
+    const shifted = adjustOrientationBaseline(
+      { beta: 80, gamma: -30 },
+      initial,
+      16,
+    );
+    expect(shifted).toEqual({ beta: 64, gamma: -14 });
   });
 
   it("maps device orientation relative to baseline and clamps to [-1, 1]", () => {

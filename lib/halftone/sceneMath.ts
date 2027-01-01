@@ -26,10 +26,32 @@ export interface OrientationBaseline {
   readonly gamma: number;
 }
 
+export function adjustOrientationBaseline(
+  sample: OrientationBaseline,
+  baseline: OrientationBaseline | null,
+  maxTiltDeg = 16,
+): OrientationBaseline {
+  if (!baseline) {
+    return { beta: sample.beta, gamma: sample.gamma };
+  }
+
+  const range = Math.max(1, maxTiltDeg);
+  const beta = Math.max(
+    sample.beta - range,
+    Math.min(sample.beta + range, baseline.beta),
+  );
+  const gamma = Math.max(
+    sample.gamma - range,
+    Math.min(sample.gamma + range, baseline.gamma),
+  );
+
+  return { beta, gamma };
+}
+
 export function orientationToPointer(
   sample: OrientationSample,
   baseline: OrientationBaseline,
-  maxTiltDeg = 24,
+  maxTiltDeg = 16,
 ): PointerTarget | null {
   if (
     sample.beta === null ||

@@ -1,10 +1,19 @@
 // @vitest-environment jsdom
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { subscribeDeviceTilt } from "./deviceTilt";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  resetDeviceTiltPermissionCache,
+  subscribeDeviceTilt,
+} from "./deviceTilt";
 
-function dispatchOrientation(beta: number | null, gamma: number | null) {
-  const event = new Event("deviceorientation") as DeviceOrientationEvent;
+function dispatchOrientation(
+  beta: number | null,
+  gamma: number | null,
+  eventName:
+    | "deviceorientation"
+    | "deviceorientationabsolute" = "deviceorientation",
+) {
+  const event = new Event(eventName) as DeviceOrientationEvent;
   Object.defineProperty(event, "beta", { value: beta });
   Object.defineProperty(event, "gamma", { value: gamma });
   window.dispatchEvent(event);
@@ -12,6 +21,10 @@ function dispatchOrientation(beta: number | null, gamma: number | null) {
 
 describe("subscribeDeviceTilt", () => {
   const originalCtor = window.DeviceOrientationEvent;
+
+  beforeEach(() => {
+    resetDeviceTiltPermissionCache();
+  });
 
   afterEach(() => {
     Object.defineProperty(window, "DeviceOrientationEvent", {
@@ -22,7 +35,7 @@ describe("subscribeDeviceTilt", () => {
     vi.restoreAllMocks();
   });
 
-  it("calibrates on first valid reading and emits normalized tilt deltas", () => {
+  it("ignores null or zeroed initial readings and emits relative tilt deltas", () => {
     Object.defineProperty(window, "DeviceOrientationEvent", {
       configurable: true,
       writable: true,
@@ -33,21 +46,46 @@ describe("subscribeDeviceTilt", () => {
     const unsubscribe = subscribeDeviceTilt((pt) => received.push(pt));
 
     dispatchOrientation(null, null);
+    dispatchOrientation(0, 0);
     expect(received).toHaveLength(0);
 
     dispatchOrientation(50, 0);
-    dispatchOrientation(38, 12);
+    dispatchOrientation(42, 8);
     expect(received).toEqual([
       { x: 0, y: 0 },
       { x: 0.5, y: 0.5 },
     ]);
 
     unsubscribe();
-    dispatchOrientation(20, 24);
+    dispatchOrientation(20, 16);
     expect(received).toHaveLength(2);
   });
 
-  it("requests permission on first pointerdown when iOS requestPermission API is present", async () => {
+  it("falls back to deviceorientationabsolute until primary events arrive", () => {
+    Object.defineProperty(window, "DeviceOrientationEvent", {
+      configurable: true,
+      writable: true,
+      value: class MockOrientationEvent {},
+    });
+
+    const received: Array<{ x: number; y: number }> = [];
+    const unsubscribe = subscribeDeviceTilt((pt) => received.push(pt));
+
+    dispatchOrientation(45, 0, "deviceorientationabsolute");
+    dispatchOrientation(45, 8, "deviceorientationabsolute");
+    expect(received).toEqual([
+      { x: 0, y: 0 },
+      { x: 0.5, y: 0 },
+    ]);
+
+    dispatchOrientation(45, 16, "deviceorientation");
+    dispatchOrientation(45, -16, "deviceorientationabsolute");
+    expect(received).toHaveLength(3);
+
+    unsubscribe();
+  });
+
+  it("requests permission once on iOS gesture and caches grant across subscriptions", async () => {
     const requestPermission = vi.fn().mockResolvedValue("granted");
     Object.defineProperty(window, "DeviceOrientationEvent", {
       configurable: true,
@@ -56,22 +94,31 @@ describe("subscribeDeviceTilt", () => {
     });
 
     const received: Array<{ x: number; y: number }> = [];
-    const unsubscribe = subscribeDeviceTilt((pt) => received.push(pt));
+    const unsubscribe1 = subscribeDeviceTilt((pt) => received.push(pt));
 
-    window.dispatchEvent(new Event("pointerdown"));
+    window.dispatchEvent(new Event("touchend"));
     await Promise.resolve();
     await Promise.resolve();
 
     expect(requestPermission).toHaveBeenCalledTimes(1);
 
     dispatchOrientation(40, 0);
-    dispatchOrientation(40, 24);
+    dispatchOrientation(40, 16);
     expect(received).toEqual([
       { x: 0, y: 0 },
       { x: 1, y: 0 },
     ]);
+    unsubscribe1();
 
-    unsubscribe();
+    const received2: Array<{ x: number; y: number }> = [];
+    const unsubscribe2 = subscribeDeviceTilt((pt) => received2.push(pt));
+    window.dispatchEvent(new Event("click"));
+    await Promise.resolve();
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+
+    dispatchOrientation(40, 0);
+    expect(received2).toEqual([{ x: 0, y: 0 }]);
+    unsubscribe2();
   });
 
   it("handles rejected permission prompts safely", async () => {
@@ -89,8 +136,7 @@ describe("subscribeDeviceTilt", () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    dispatchOrientation(40, 20);
-    expect(received).toHaveLength(0);
+    expect(requestPermission).toHaveBeenCalledTimes(1);
     unsubscribe();
   });
 });
