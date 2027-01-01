@@ -35,7 +35,7 @@ describe("Index page", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the pixel portrait, ambient background, and visible enter speech bubble", () => {
+  it("renders the 3D halftone portrait, ambient halftone canvas, and enter speech bubble", () => {
     const { container, getByLabelText, getAllByRole } = render(
       <TransitionProvider>
         <LanguageProvider>
@@ -45,6 +45,8 @@ describe("Index page", () => {
     );
 
     expect(getByLabelText("Marcos Lima")).toBeTruthy();
+    expect(container.querySelector("canvas")).not.toBeNull();
+
     const links = getAllByRole("link");
     expect(links.length).toBe(2);
     for (const link of links) {
@@ -52,10 +54,7 @@ describe("Index page", () => {
     }
 
     const enterBubbleLink = links[0];
-    expect(enterBubbleLink.querySelector(".pharos")).not.toBeNull();
-    expect(
-      enterBubbleLink.querySelector('svg[viewBox="0 0 7 4"]'),
-    ).not.toBeNull();
+    expect(enterBubbleLink.textContent).toMatch(/ENTER|ENTRAR/);
     expect(container.querySelector('[role="tooltip"]')).toBeNull();
   });
 

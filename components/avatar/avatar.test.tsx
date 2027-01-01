@@ -40,10 +40,6 @@ describe("Avatar", () => {
         removeEventListener: vi.fn(),
       })),
     });
-
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () => null,
-    );
   });
 
   afterEach(() => {
@@ -51,14 +47,15 @@ describe("Avatar", () => {
     vi.restoreAllMocks();
   });
 
-  it("renders the pixelated avatar canvas for Marcos Lima", () => {
-    const { getByLabelText } = renderAvatar();
-    const canvas = getByLabelText("Marcos Lima") as HTMLCanvasElement;
-    expect(canvas.tagName).toBe("CANVAS");
-    expect(canvas.style.imageRendering).toBe("pixelated");
+  it("renders the borderless halftone SVG avatar for Marcos Lima", () => {
+    const { getByAltText, getByRole } = renderAvatar();
+    const img = getByAltText("Marcos Lima") as HTMLImageElement;
+    expect(img.tagName).toBe("IMG");
+    expect(img.getAttribute("src")).toBe("/halftone/avatar-halftone.svg");
+    expect(getByRole("button").className).toContain("border-0");
   });
 
-  it("shows the pixelated Wow! tooltip on hover and focus, and hides it on leave and blur", () => {
+  it("shows the halftone Wow! tooltip on hover and focus, and hides it on leave and blur", () => {
     const { container, getByRole } = renderAvatar();
     const button = getByRole("button");
     const tooltip = container.querySelector('[role="tooltip"]');

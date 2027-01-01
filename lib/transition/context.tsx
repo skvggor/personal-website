@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import LiquidGlitchOverlay from "@/components/pageTransition/liquidGlitchOverlay";
+import HalftoneTransitionOverlay from "@/components/pageTransition/halftoneTransitionOverlay";
 
 type Phase = "idle" | "fadeOut" | "loader" | "fadeIn";
 export type TransitionVariant = "language" | "route";
@@ -201,7 +201,7 @@ export function TransitionProvider({
   return (
     <TransitionContext value={contextValue}>
       {children}
-      {isOverlayActive && <LiquidGlitchOverlay progress={progress} />}
+      {isOverlayActive && <HalftoneTransitionOverlay progress={progress} />}
     </TransitionContext>
   );
 }

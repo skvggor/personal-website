@@ -16,7 +16,7 @@ import {
 } from "motion/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import CoverArtImage from "@/components/listening/coverArtImage";
-import PixelMeltOverlay from "@/components/listening/pixelMeltOverlay";
+import HalftoneMeltOverlay from "@/components/listening/halftoneMeltOverlay";
 import {
   extractDominantColorFromPixels,
   getContrastingInk,
@@ -1148,10 +1148,10 @@ export default function ListeningCard({
             )}
           </AnimatePresence>
 
-          <PixelMeltOverlay
+          <HalftoneMeltOverlay
             triggerKey={trackKey}
             delay={0}
-            cell={5}
+            cell={7}
             disabled={shouldReduceMotion}
           />
         </motion.button>
@@ -1163,26 +1163,26 @@ export default function ListeningCard({
           className="pointer-events-none absolute inset-0 z-30 flex flex-col gap-0.5"
         >
           <div className="relative h-[16px] w-36 max-w-full">
-            <PixelMeltOverlay
+            <HalftoneMeltOverlay
               triggerKey={trackKey}
               delay={0.06}
-              cell={4}
+              cell={5}
               disabled={shouldReduceMotion}
             />
           </div>
           <div className="relative h-[20px] w-full">
-            <PixelMeltOverlay
+            <HalftoneMeltOverlay
               triggerKey={trackKey}
               delay={0.12}
-              cell={4}
+              cell={5}
               disabled={shouldReduceMotion}
             />
           </div>
           <div className="relative h-[16px] w-4/5">
-            <PixelMeltOverlay
+            <HalftoneMeltOverlay
               triggerKey={trackKey}
               delay={0.18}
-              cell={4}
+              cell={5}
               disabled={shouldReduceMotion}
             />
           </div>
