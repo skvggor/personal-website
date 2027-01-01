@@ -3,6 +3,7 @@
 import { DiscIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import HalftoneShimmer from "@/components/halftone/halftoneShimmer";
 import { useTranslation } from "@/lib/i18n/context";
 
 export const DEFAULT_COVER_ART = "/default-cover-art.webp";
@@ -124,14 +125,7 @@ function CoverArtImageInner({
             hasProgressivePreview ? "bg-poster-bg/35" : "bg-poster-bg-light/85"
           }`}
         >
-          <span
-            aria-hidden="true"
-            className="animate-cover-shimmer pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(110deg, transparent 15%, color-mix(in srgb, var(--poster-cream) 36%, transparent) 50%, transparent 85%)",
-            }}
-          />
+          <HalftoneShimmer />
           {showVinylIcon && (
             <DiscIcon
               aria-hidden="true"

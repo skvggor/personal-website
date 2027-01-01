@@ -1,21 +1,16 @@
 "use client";
 
 import { DiscIcon } from "@phosphor-icons/react";
+import HalftoneShimmer from "@/components/halftone/halftoneShimmer";
 import { useTranslation } from "@/lib/i18n/context";
 
 function ShimmerBar({ className }: { readonly className: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`relative block overflow-hidden bg-poster-dark/12 ${className}`}
+      className={`relative block overflow-hidden bg-poster-bg-light/75 ${className}`}
     >
-      <span
-        className="animate-cover-shimmer pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "linear-gradient(110deg, transparent 15%, color-mix(in srgb, var(--poster-cream) 38%, transparent) 50%, transparent 85%)",
-        }}
-      />
+      <HalftoneShimmer />
     </span>
   );
 }
@@ -31,14 +26,7 @@ export default function ListeningSkeleton() {
       className="listening relative flex w-full min-w-0 max-w-[300px] min-[1440px]:max-w-[400px] min-[2560px]:max-w-[14vw] items-start gap-4"
     >
       <div className="relative flex h-[56px] w-[56px] shrink-0 items-center justify-center overflow-hidden rounded-none bg-poster-bg-light/85 shadow-[2px_2px_6px_rgba(0,0,0,0.2)] ring-1 ring-inset ring-poster-dark/15">
-        <span
-          aria-hidden="true"
-          className="animate-cover-shimmer pointer-events-none absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(110deg, transparent 15%, color-mix(in srgb, var(--poster-cream) 38%, transparent) 50%, transparent 85%)",
-          }}
-        />
+        <HalftoneShimmer />
         <DiscIcon
           aria-hidden="true"
           size={20}

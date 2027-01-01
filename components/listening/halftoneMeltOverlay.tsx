@@ -2,80 +2,78 @@
 
 import { useEffect, useRef } from "react";
 
-interface PixelMeltOverlayProps {
-  /** Changes trigger a one-shot pixelated sweep over the parent box */
+interface HalftoneMeltOverlayProps {
   readonly triggerKey: string;
-  /** Stagger delay as a fraction of the total duration (0..0.4) */
   readonly delay?: number;
-  /** Block size in CSS pixels */
   readonly cell?: number;
-  /** Total duration in milliseconds */
   readonly durationMs?: number;
-  /** Skip animation when user prefers reduced motion */
   readonly disabled?: boolean;
 }
 
-function resolveMeltColor(
-  phase: number,
-  threshold: number,
-  noiseValue: number,
-): string | null {
-  const isMagenta = Math.abs(phase - (threshold - 0.04)) < 0.12;
-  const isCyan = Math.abs(phase - (threshold + 0.04)) < 0.12;
+const SUMI_CREAM = "#d4c4a8";
+const SUMI_DARK = "#161411";
+const HEX_ROW_RATIO = 0.866;
 
-  if (isMagenta && isCyan) return "#ffffff";
-  if (isMagenta) return "#ff1a8c";
-  if (isCyan) return "#00f0ff";
-  if (phase >= threshold) return noiseValue > 0.96 ? "#2e2a24" : "#161411";
-  return null;
-}
-
-export function drawMeltFrame(
+export function drawHalftoneMeltFrame(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
   progress: number,
   delay: number,
   cell: number,
-  tick: number,
 ) {
   const localSpan = 0.78;
   const lp = Math.max(0, Math.min(1, (progress - delay) / localSpan));
-  if (lp <= 0 || lp >= 1) return;
+  if (lp <= 0 || lp >= 1) {
+    return;
+  }
 
   const isEntering = lp < 0.5;
   const phase = isEntering ? lp * 2 : (1 - lp) * 2;
-  const cols = Math.max(1, Math.ceil(width / cell));
-  const rows = Math.max(1, Math.ceil(height / cell));
+  const pitch = Math.max(3, cell);
+  const rowStep = pitch * HEX_ROW_RATIO;
+  const rows = Math.ceil(height / rowStep) + 1;
+  const cols = Math.ceil(width / pitch) + 1;
 
   for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      const sweep = isEntering ? c / cols : 1 - c / cols;
-      const wave =
-        Math.sin(r * 1.35 + tick * 0.65) * 0.16 +
-        Math.sin(c * 0.9 - tick * 0.4) * 0.08;
-      const hashSeed =
-        Math.sin(c * 12.9898 + r * 78.233 + Math.floor(tick * 0.8) * 17.3) *
-        43758.5453;
-      const noiseValue = hashSeed - Math.floor(hashSeed);
-      const threshold = sweep * 0.72 + wave + noiseValue * 0.22;
+    const offsetX = (r % 2) * (pitch * 0.5);
+    const cy = r * rowStep;
 
-      const color = resolveMeltColor(phase, threshold, noiseValue);
-      if (color) {
-        ctx.fillStyle = color;
-        ctx.fillRect(c * cell, r * cell, cell, cell);
+    for (let c = 0; c < cols; c += 1) {
+      const cx = c * pitch + offsetX;
+      const sweep = isEntering ? c / cols : 1 - c / cols;
+      const wave = Math.sin(r * 0.9 + progress * 8) * 0.12;
+      const threshold = sweep * 0.7 + wave + 0.08;
+      const delta = phase - threshold;
+      const cover = Math.max(0, Math.min(1, delta * 3.2));
+      const crest = Math.max(0, 1 - Math.abs(delta + 0.06) / 0.18);
+
+      if (crest > 0.1) {
+        const radius = crest * pitch * 0.56;
+        ctx.fillStyle = SUMI_CREAM;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (cover > 0.05) {
+        const radius = cover * pitch * 0.62;
+        ctx.fillStyle = SUMI_DARK;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }
 }
 
-export default function PixelMeltOverlay({
+export default function HalftoneMeltOverlay({
   triggerKey,
   delay = 0,
-  cell = 4,
-  durationMs = 780,
+  cell = 5,
+  durationMs = 760,
   disabled = false,
-}: PixelMeltOverlayProps) {
+}: HalftoneMeltOverlayProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const previousKeyRef = useRef<string>(triggerKey);
 
@@ -90,14 +88,18 @@ export default function PixelMeltOverlay({
     }
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas) {
+      return;
+    }
     let ctx: CanvasRenderingContext2D | null = null;
     try {
       ctx = canvas.getContext("2d");
     } catch {
       return;
     }
-    if (!ctx) return;
+    if (!ctx) {
+      return;
+    }
 
     const width = Math.max(1, Math.round(canvas.clientWidth || 120));
     const height = Math.max(1, Math.round(canvas.clientHeight || 20));
@@ -112,7 +114,7 @@ export default function PixelMeltOverlay({
       ctx.clearRect(0, 0, width, height);
 
       if (p < 1) {
-        drawMeltFrame(ctx, width, height, p, delay, cell, Math.floor(p * 24));
+        drawHalftoneMeltFrame(ctx, width, height, p, delay, cell);
         rafId = requestAnimationFrame(frame);
       }
     };
@@ -128,7 +130,7 @@ export default function PixelMeltOverlay({
   return (
     <canvas
       ref={canvasRef}
-      data-testid="pixel-melt-overlay"
+      data-testid="halftone-melt-overlay"
       className="pointer-events-none absolute inset-0 z-30 h-full w-full"
     />
   );

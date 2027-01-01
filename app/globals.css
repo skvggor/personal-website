@@ -133,13 +133,72 @@ body {
   }
 }
 
-@keyframes cover-shimmer {
+@keyframes halftone-shimmer {
   0% {
-    transform: translateX(-100%);
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
   }
   100% {
-    transform: translateX(100%);
+    -webkit-mask-position: 0% 0;
+    mask-position: 0% 0;
   }
+}
+
+.halftone-dots-base {
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--poster-cream) 16%, transparent) 1px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--poster-cream) 16%, transparent) 1px,
+      transparent 1.2px
+    );
+  background-size: 6px 10.4px;
+  background-position:
+    0 0,
+    3px 5.2px;
+}
+
+.halftone-dots-crest {
+  background-image:
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--poster-cream) 54%, transparent) 1.75px,
+      transparent 1.95px
+    ),
+    radial-gradient(
+      circle,
+      color-mix(in srgb, var(--poster-cream) 54%, transparent) 1.75px,
+      transparent 1.95px
+    );
+  background-size: 6px 10.4px;
+  background-position:
+    0 0,
+    3px 5.2px;
+}
+
+.halftone-shimmer-mask {
+  -webkit-mask-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    #000 46%,
+    #000 54%,
+    transparent 80%
+  );
+  mask-image: linear-gradient(
+    110deg,
+    transparent 20%,
+    #000 46%,
+    #000 54%,
+    transparent 80%
+  );
+  -webkit-mask-size: 260% 100%;
+  mask-size: 260% 100%;
+  -webkit-mask-position: 50% 0;
+  mask-position: 50% 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -157,8 +216,8 @@ body {
     animation: cue-breathe 3.6s ease-in-out infinite;
   }
 
-  .animate-cover-shimmer {
-    animation: cover-shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-    will-change: transform;
+  .animate-halftone-shimmer {
+    animation: halftone-shimmer 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    will-change: mask-position;
   }
 }
