@@ -52,7 +52,7 @@ export default function Avatar() {
           width={86}
           height={86}
           unoptimized
-          priority
+          preload
           className="block h-full w-full object-contain transition-transform duration-200 hover:scale-[1.04]"
         />
       </button>

@@ -15,17 +15,29 @@ const ANGLE_RAD = (17 * Math.PI) / 180;
 const HEX_ROW_RATIO = 0.8660254;
 const FRAME_INTERVAL_MS = 1000 / 30;
 
-export function drawHalftoneAmbientFrame(
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  timeSeconds: number,
-  pointerX: number,
-  pointerY: number,
+export interface DrawHalftoneAmbientOptions {
+  readonly ctx: CanvasRenderingContext2D;
+  readonly width: number;
+  readonly height: number;
+  readonly timeSeconds: number;
+  readonly pointerX: number;
+  readonly pointerY: number;
+  readonly pitch?: number;
+  readonly maxRadius?: number;
+  readonly dotOpacity?: number;
+}
+
+export function drawHalftoneAmbientFrame({
+  ctx,
+  width,
+  height,
+  timeSeconds,
+  pointerX,
+  pointerY,
   pitch = 18,
   maxRadius = 4.4,
   dotOpacity = 0.24,
-): void {
+}: DrawHalftoneAmbientOptions): void {
   ctx.fillStyle = BG_COLOR;
   ctx.fillRect(0, 0, width, height);
 
@@ -127,17 +139,17 @@ export default function HalftoneAmbientBackground({
     };
 
     const paint = (timeSeconds: number) => {
-      drawHalftoneAmbientFrame(
+      drawHalftoneAmbientFrame({
         ctx,
         width,
         height,
         timeSeconds,
-        pointerRef.current.x,
-        pointerRef.current.y,
+        pointerX: pointerRef.current.x,
+        pointerY: pointerRef.current.y,
         pitch,
         maxRadius,
         dotOpacity,
-      );
+      });
     };
 
     resize();

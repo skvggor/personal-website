@@ -140,7 +140,7 @@ export default function HalftonePortrait3d({
   className = "",
   onReady,
 }: HalftonePortrait3dProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLElement | null>(null);
   const uniformsRef = useRef<SceneUniforms | null>(null);
   const configRef = useRef<HalftoneConfig>(config);
   const dprRef = useRef<number>(1);
@@ -361,13 +361,11 @@ export default function HalftonePortrait3d({
       material.dispose();
       renderer.dispose();
       uniformsRef.current = null;
-      if (canvas.parentElement === container) {
-        container.removeChild(canvas);
-      }
+      canvas.remove();
     };
   }, [colorSrc, depthSrc, maskSrc]);
 
-  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
     if (trackWindowPointer) {
       return;
     }
@@ -383,13 +381,12 @@ export default function HalftonePortrait3d({
   };
 
   return (
-    <div
+    <figure
       ref={containerRef}
-      role="img"
       aria-label={alt}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className={`relative h-full w-full select-none ${className}`}
+      className={`relative m-0 h-full w-full select-none ${className}`}
     />
   );
 }

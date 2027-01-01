@@ -64,7 +64,14 @@ describe("halftone UI components", () => {
       fill,
     } as unknown as CanvasRenderingContext2D;
 
-    drawHalftoneAmbientFrame(ctx, 200, 140, 1.5, 0.5, 0.5);
+    drawHalftoneAmbientFrame({
+      ctx,
+      width: 200,
+      height: 140,
+      timeSeconds: 1.5,
+      pointerX: 0.5,
+      pointerY: 0.5,
+    });
     expect(fillRect).toHaveBeenCalledWith(0, 0, 200, 140);
     expect(arc).toHaveBeenCalled();
     expect(fill).toHaveBeenCalledTimes(1);
