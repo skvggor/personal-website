@@ -35,9 +35,9 @@ export interface HalftonePortrait3dProps {
   readonly onReady?: () => void;
 }
 
-const DEFAULT_COLOR_SRC = "/halftone/portrait-color.webp";
-const DEFAULT_DEPTH_SRC = "/halftone/portrait-depth.png";
-const DEFAULT_MASK_SRC = "/halftone/portrait-mask.png";
+const DEFAULT_COLOR_SRC = "/halftone/portrait-color.webp?v=2";
+const DEFAULT_DEPTH_SRC = "/halftone/portrait-depth.png?v=2";
+const DEFAULT_MASK_SRC = "/halftone/portrait-mask.png?v=2";
 
 const MESH_SEGMENTS = 180;
 const MAX_TILT_RAD = 0.26;
@@ -177,7 +177,13 @@ export default function HalftonePortrait3d({
     }
 
     const handleWindowPointerMove = (event: PointerEvent) => {
-      if (window.innerWidth <= 0 || window.innerHeight <= 0) {
+      if (
+        (enableDeviceTilt &&
+          hasLiveTiltRef.current &&
+          event.pointerType === "touch") ||
+        window.innerWidth <= 0 ||
+        window.innerHeight <= 0
+      ) {
         return;
       }
       pointerRef.current = normalizePointer(event.clientX, event.clientY, {
@@ -201,7 +207,7 @@ export default function HalftonePortrait3d({
       window.removeEventListener("pointermove", handleWindowPointerMove);
       document.removeEventListener("mouseleave", handleWindowLeave);
     };
-  }, [trackWindowPointer]);
+  }, [trackWindowPointer, enableDeviceTilt]);
 
   useEffect(() => {
     const container = containerRef.current;

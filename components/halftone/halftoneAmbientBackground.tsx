@@ -129,8 +129,14 @@ export default function HalftoneAmbientBackground({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
+    let hasLiveTilt = false;
+
     const handlePointerMove = (event: PointerEvent) => {
-      if (window.innerWidth <= 0 || window.innerHeight <= 0) {
+      if (
+        (hasLiveTilt && event.pointerType === "touch") ||
+        window.innerWidth <= 0 ||
+        window.innerHeight <= 0
+      ) {
         return;
       }
       pointerRef.current = {
@@ -159,6 +165,7 @@ export default function HalftoneAmbientBackground({
       passive: true,
     });
     const unsubscribeTilt = subscribeDeviceTilt((target) => {
+      hasLiveTilt = true;
       pointerRef.current = {
         x: (target.x + 1) * 0.5,
         y: (1 - target.y) * 0.5,
